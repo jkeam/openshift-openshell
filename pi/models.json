@@ -1,0 +1,13 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "maas": {
+      "baseUrl": "http://maas.apps.ocp.rt2lg.sandbox2556.opentlc.com/llm/qwen3-4b-instruct/v1",
+      "api": "openai-completions",
+      "apiKey": "$MAAS_API_KEY",
+      "models": [
+        { "id": "qwen3-4b-instruct" }
+      ]
+    }
+  }
+}

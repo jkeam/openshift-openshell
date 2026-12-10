@@ -221,3 +221,30 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---- openshift-openshell ----------------------------------------------------
+# Credentials and tokens (model API keys, MaaS JWTs, SA tokens). These go into the
+# gateway via `openshell provider create`, never into the repo.
+*.token
+*.jwt
+*token.txt
+*.secret
+*.secret.yaml
+*.secret.yml
+secrets/
+*.pem
+*.key
+*.crt
+id_rsa*
+# Cluster access
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+# Local scratch / output
+*.log
+tmp/
+# OS / editor / tooling
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json

@@ -1,0 +1,31 @@
+# Provider profile for the OpenShift AI MaaS endpoint (OpenAI-compatible, plain HTTP).
+# The sandbox only ever sees a placeholder in MAAS_API_KEY; OpenShell injects the real token
+# into requests to this host, and only from the node binary (which runs pi).
+id: maas
+display_name: OpenShift AI MaaS
+description: OpenAI-compatible model endpoint served via MaaS
+category: inference
+inference_capable: true
+
+credentials:
+  - name: api_key
+    description: MaaS API token
+    env_vars:
+      - MAAS_API_KEY
+    required: true
+    auth_style: bearer
+    header_name: authorization
+
+discovery:
+  credentials:
+    - api_key
+
+endpoints:
+  - host: maas.apps.ocp.rt2lg.sandbox2556.opentlc.com
+    port: 80
+    protocol: rest
+    access: read-write
+    enforcement: enforce
+
+binaries:
+  - /usr/local/bin/node

@@ -1,0 +1,36 @@
+# Runs the OpenShell policy demos entirely inside the cluster (no port-forward, no laptop).
+#   oc apply -f runner/job.yaml && oc -n openshell logs -f job/openshell-demo
+# Re-run: oc -n openshell delete job openshell-demo; oc apply -f runner/job.yaml
+#
+# Optional: create the secret to (re)load the model token into the gateway:
+#   read -rs T && oc -n openshell create secret generic maas-token --from-literal=token="$T"; unset T
+# Without it, the job uses the 'maas' provider that already exists in the gateway.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: openshell-demo
+  namespace: openshell
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: runner
+          image: image-registry.openshift-image-registry.svc:5000/openshell/openshell-runner:latest
+          env:
+            - name: OPENSHELL_GATEWAY_ENDPOINT
+              value: http://openshell.openshell.svc.cluster.local:8080
+            - name: MAAS_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: maas-token
+                  key: token
+                  optional: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
