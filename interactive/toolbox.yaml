@@ -1,0 +1,27 @@
+# A pod that just sits there with the `openshell` command in it, so you can `oc exec` into it.
+# Same image as the demo Jobs. Settings match runner/job.yaml.
+#   oc apply -f interactive/toolbox.yaml
+#   oc -n openshell exec -it toolbox -- /opt/pi/start-sandbox.sh
+apiVersion: v1
+kind: Pod
+metadata:
+  name: toolbox
+  namespace: openshell
+spec:
+  restartPolicy: Never
+  containers:
+    - name: toolbox
+      image: image-registry.openshift-image-registry.svc:5000/openshell/openshell-runner:latest
+      command: ["sleep", "infinity"]
+      env:
+        - name: OPENSHELL_GATEWAY_ENDPOINT
+          value: http://openshell.openshell.svc.cluster.local:8080
+        # The host in PI_BASE_URL must match the host in pi/provider-maas.yaml.
+        - name: PI_BASE_URL
+          value: http://maas.apps.ocp.rt2lg.sandbox2556.opentlc.com/llm/qwen3-4b-instruct/v1
+        - name: PI_MODEL
+          value: qwen3-4b-instruct
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]

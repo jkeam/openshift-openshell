@@ -10,9 +10,13 @@ These are the ones used while building this repo:
 openshell status                               # is the gateway reachable?
 openshell sandbox list
 openshell sandbox exec NAME -- <cmd>           # run a command in a running sandbox
+openshell sandbox exec --tty NAME -- <cmd>     # same, interactive (a terminal is needed)
 openshell logs NAME --since 10m --source sandbox
 openshell policy get NAME --full               # the effective policy
 openshell policy lint FILE                     # validate a policy file offline
+openshell policy update NAME --remove-rule RULE --wait   # change network rules on a running sandbox
+openshell policy set NAME --policy FILE --wait           # replace the whole policy on a running sandbox
+openshell policy list NAME                     # policy versions and which one is loaded
 openshell provider list                        # names only, never the keys
 openshell sandbox delete NAME
 ```
@@ -32,6 +36,7 @@ The `openshell` command talks to a **gateway**, never to OpenShift itself. Which
 
 ## Lessons learned
 
+- **Don't `oc exec` into a sandbox pod to run the agent.** Policy is enforced on processes OpenShell starts (`openshell sandbox exec` / `connect`). A shell from `oc exec` is outside that: a write to `/sandbox` was blocked through OpenShell and succeeded through `oc exec`. Use a toolbox pod; see [`../interactive/`](../interactive/README.md).
 - **The command and the gateway versions must match.** A newer command against an older gateway fails with protobuf decode errors on `sandbox create`.
 - **Sandbox names are limited to 19 characters.** Longer names are rejected with `name exceeds maximum length`. The test scripts use a short random suffix.
 - **The stock sandbox image has almost nothing in it** (only `sh`). Use an image with the tools the agent needs.

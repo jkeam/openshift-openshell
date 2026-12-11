@@ -82,10 +82,17 @@ Instead of `access:`, you can list explicit `rules` and `deny_rules`. Deny rules
 
 | Part | Can change on a running sandbox? |
 | --- | --- |
-| Network rules | Yes, per the OpenShell docs |
+| Network rules | Yes. Tested: `policy update --remove-rule` and `policy set` both took effect on a running sandbox at once |
 | Filesystem and Landlock rules | No, create a new sandbox |
 
-The Jobs create a fresh sandbox every run, so editing the file and rebuilding the runner image (`runner/build-image.sh`) is enough.
+The Jobs create a fresh sandbox every run, so editing the file and rebuilding the runner image (`runner/build-image.sh`) is enough. To change network rules on a sandbox that's already running:
+
+```bash
+openshell policy update NAME --remove-rule github_readonly --wait   # drop one rule
+openshell policy set NAME --policy pi/policy.yaml --wait            # or replace the whole policy
+```
+
+`openshell policy list NAME` shows each version and which one is loaded. The hands-on version is in [`../interactive/`](../interactive/README.md).
 
 ## Checking a policy
 

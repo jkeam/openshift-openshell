@@ -11,6 +11,7 @@ Install [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) on an OpenShift 
 | `install-openshell.sh` | Installs OpenShell on the cluster. Run once, as cluster admin. |
 | [`pi/`](pi/README.md) | The agent: its image, the policy that restricts it, and the demo scripts that prove the policy works. |
 | [`runner/`](runner/README.md) | Jobs that run the demos and set the API key inside the cluster. |
+| [`interactive/`](interactive/README.md) | A hands-on version: open interactive pi, apply a policy to the running sandbox, and watch the same prompt fail. |
 | [`docs/`](docs/README.md) | The simple guide, plus definitions and explanations: concepts, policies, and the `openshell` command. |
 | `README.md` | This file. |
 | `CLAUDE.md` | Project notes for Claude Code (layout, conventions, lessons learned). |

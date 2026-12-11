@@ -10,6 +10,7 @@ Installs NVIDIA OpenShell on the OpenShift cluster the user is logged into as cl
 - `docs/`: `GUIDE.md` (plain-language guide), `CONCEPTS.md` (definitions and how the parts connect), `POLICIES.md` (the policy file explained), `CLI.md` (commands and lessons learned).
 - `README.md`: what the script does, prerequisites, config table, verify/uninstall steps.
 - `runner/`: runs the pi demos inside the cluster. `Dockerfile` (UBI + openshell CLI, checksum-verified), `run.sh` (entrypoint), `build-image.sh`, `job.yaml`, `job-set-api-key.yaml`, `provider-setup.sh`, plus `set-api-key.sh` (local helper: prompts for/reads the key, stores it in a temporary Secret, runs `job-set-api-key.yaml`, which calls `provider-setup.sh` in the image; key length is checked because MaaS JWTs exceed macOS's 1024-char tty line limit). The CLI talks to the gateway via `OPENSHELL_GATEWAY_ENDPOINT` (the in-cluster Service).
+- `interactive/`: hands-on flow (`toolbox.yaml`, `start-sandbox.sh`): `oc exec` into a toolbox pod, `openshell` into a sandbox with interactive pi, then `policy update` on the live sandbox. `start-sandbox.sh` is baked into the runner image.
 - `pi/`: demo of running the pi agent under a policy: `Dockerfile`, `build-image.sh` (in-cluster build), `policy.yaml`, `test-policy.sh` (policy demo, no model), `test-agent.sh` (pi + real model demo), `provider-maas.yaml`, `pi-run.sh`, and a guide in `pi/README.md`. Model URL and id are injected via `sandbox create --env` (`PI_BASE_URL`, `PI_MODEL`); pi expands `$VARS` only in `apiKey`, so `pi-run.sh` generates `models.json`. Provider `--config` keys were NOT injected as env vars in testing (0.1.12). Never put API keys in these files; keys go in via `openshell provider create` only.
 
 ## Conventions
@@ -23,6 +24,8 @@ Installs NVIDIA OpenShell on the OpenShift cluster the user is logged into as cl
 
 ## Domain notes
 
+- Never `oc exec` straight into a sandbox pod to run the agent: policy is enforced on processes OpenShell starts (`openshell sandbox exec/connect`), and a shell from `oc exec` bypasses the filesystem rules (verified: a write to `/sandbox` succeeded that way and was blocked through OpenShell). Network rules can be changed on a running sandbox (`policy update`/`policy set --wait`, verified).
+- pi's first interactive launch shows a promo intro (setting `radiusIntroShown` in `$PI_CODING_AGENT_DIR/settings.json`); `pi/pi-run.sh` pre-sets it so keystrokes aren't swallowed.
 - Agent Sandbox CRDs/controller must be installed before the OpenShell chart; the chart does not install them and fails preflight without them.
 - On OpenShift, `podSecurityContext.fsGroup=null` and `securityContext.runAsUser=null` let SCCs assign IDs.
 - The official docs say the `privileged` SCC is not needed, and the default install works without it, so the installer does not grant it. The original gist did.

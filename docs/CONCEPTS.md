@@ -32,7 +32,7 @@ runner pod (runner image)  ──asks──►  gateway  ──creates──► 
 
 - **Network access is deny-by-default.** No rule means blocked.
 - **Rules match three things:** the program (binary), the destination (`host:port`), and, for `protocol: rest`, the HTTP method and path.
-- **Network rules can change while a sandbox runs; filesystem rules are fixed when it's created.** This is what the OpenShell docs say. We only exercised creating sandboxes with a policy, not changing one live.
+- **Network rules can change while a sandbox runs; filesystem rules are fixed when it's created.** The docs say so, and we tested the first half: removing a rule from a running sandbox blocked the next request immediately, with no restart (see [`../interactive/`](../interactive/README.md)).
 
 ## How the final policy is built
 

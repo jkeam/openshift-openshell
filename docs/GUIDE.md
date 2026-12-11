@@ -96,6 +96,7 @@ MaaS tokens expire after a few hours, so expect to do this often. A `401 status 
 
 ## Going deeper
 
+- [../interactive/README.md](../interactive/README.md): try it by hand, with interactive pi and a live policy change
 - [CONCEPTS.md](CONCEPTS.md): what the words mean and how the parts connect
 - [POLICIES.md](POLICIES.md): how the policy file works
 - [CLI.md](CLI.md): the `openshell` command and lessons learned

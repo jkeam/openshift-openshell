@@ -15,7 +15,7 @@ For what the terms mean (gateway, sandbox, policy, provider), see [`../docs/CONC
 | `test-policy.sh` | The demo. Proves the policy is enforced. No model credentials needed. |
 | `test-agent.sh` | The end-to-end demo: pi (with a real model) is told to do forbidden things, and the audit log proves they were blocked. |
 | `provider-maas.yaml` | Provider profile for the model endpoint (OpenShift AI MaaS): which host the key may go to and which program may use it. Also copied into the runner image. |
-| `pi-run.sh` | Runs inside the sandbox: sets `HOME`/agent dir to `/tmp`, writes `models.json` from the environment, then runs `pi -p`. |
+| `pi-run.sh` | Runs inside the sandbox: sets `HOME`/agent dir to `/tmp`, writes `models.json` from the environment, skips pi's one-time intro screen, then runs pi. With a prompt argument it answers once (`pi -p`); with none it opens the interactive session. |
 | `README.md` | This file. |
 
 ## The policy demo (no model needed)

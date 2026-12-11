@@ -18,7 +18,7 @@ Everything that runs **inside the cluster** to drive OpenShell: run the demos, a
 | File | What it is | Where it runs |
 | --- | --- | --- |
 | `Dockerfile` | Builds the **runner image**: a minimal Red Hat Linux image plus the `openshell` CLI (version-pinned, checksum-verified) and an `ssh` client (`sandbox upload` needs it). It copies the scripts into `/opt/pi/` and sets `run.sh` as the entrypoint. | At build time |
-| `build-image.sh` | Builds that image **inside the cluster** (an OpenShift BuildConfig), so you don't need Docker locally. It also copies a few files from `pi/` into the image: `policy.yaml`, `test-policy.sh`, `test-agent.sh`, `pi-run.sh`, `provider-maas.yaml`. | Your machine |
+| `build-image.sh` | Builds that image **inside the cluster** (an OpenShift BuildConfig), so you don't need Docker locally. It also copies files from other directories into the image: from `pi/` (`policy.yaml`, `test-policy.sh`, `test-agent.sh`, `pi-run.sh`, `provider-maas.yaml`) and `interactive/start-sandbox.sh`. | Your machine |
 | `run.sh` | The demo Job's entrypoint. Waits for the gateway, checks the CLI and gateway versions match, runs the policy test and the agent test, and exits `0` only if both pass. | In the cluster (the Job's pod) |
 | `provider-setup.sh` | Gives the gateway your API key: creates the `maas` provider, or updates its key if it already exists. Registers the provider profile first if needed. | In the cluster |
 | `set-api-key.sh` | The one command you run to set or rotate the key. Prompts for it (or `--clipboard`), stores it in a temporary Secret, runs the key Job, shows the result, and deletes the Secret. | Your machine |
@@ -41,4 +41,4 @@ To re-run the demo, delete the Job first: `oc -n openshell delete job openshell-
 
 The image's CLI version (`OPENSHELL_VERSION` in `Dockerfile`) must equal the gateway's chart version (`CHART_VERSION` in `install-openshell.sh`). `run.sh` stops with a clear message if they differ.
 
-Rebuild with `runner/build-image.sh` after changing anything the image contains: the files in this directory, or the files it copies from `pi/` (`policy.yaml`, the test scripts, `pi-run.sh`, `provider-maas.yaml`). Changing only `job.yaml` or `job-set-api-key.yaml` needs no rebuild, just `oc apply` again.
+Rebuild with `runner/build-image.sh` after changing anything the image contains: the files in this directory, or the files it copies from `pi/` (`policy.yaml`, the test scripts, `pi-run.sh`, `provider-maas.yaml`) and `interactive/start-sandbox.sh`. Changing only `job.yaml` or `job-set-api-key.yaml` needs no rebuild, just `oc apply` again.
