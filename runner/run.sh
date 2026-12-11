@@ -20,11 +20,7 @@ fi
 
 echo "==> Provider 'maas'"
 if [[ -n "${MAAS_API_KEY:-}" ]]; then
-  if openshell provider list 2>&1 | awk 'NR>1{print $1}' | grep -qx maas; then
-    openshell provider update maas --credential MAAS_API_KEY
-  else
-    openshell provider create --name maas --type maas --credential MAAS_API_KEY
-  fi
+  /opt/pi/provider-setup.sh || exit 1
 else
   echo "MAAS_API_KEY not set; using the existing 'maas' provider in the gateway."
 fi

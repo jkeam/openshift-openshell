@@ -17,7 +17,7 @@ RUN set -eux; \
     rm -f "$asset" sums; \
     openshell --version
 
-COPY run.sh policy.yaml test-policy.sh test-agent.sh pi-run.sh provider-maas.yaml /opt/pi/
+COPY run.sh provider-setup.sh policy.yaml test-policy.sh test-agent.sh pi-run.sh provider-maas.yaml /opt/pi/
 RUN chmod 755 /opt/pi/*.sh
 
 ENV HOME=/tmp/home

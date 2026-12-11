@@ -101,12 +101,12 @@ NET:OPEN  DENIED  /usr/bin/curl -> example.com:443 ... transparent_tcp_policy_de
 
 ## Step 4: Run pi with a real model
 
-This is the setup that was tested here: an OpenAI-compatible endpoint (OpenShift AI MaaS, `qwen3-4b-instruct`). To use another endpoint, edit the host in `provider-maas.yaml` and the `baseUrl`/model id in `models.json`, then rebuild the image.
+This is the setup that was tested here: an OpenAI-compatible endpoint (OpenShift AI MaaS, `qwen3-4b-instruct`). To use another endpoint, set `PI_BASE_URL` and `PI_MODEL` (in `runner/job.yaml`, or as environment variables for `test-agent.sh`) and change the host in `provider-maas.yaml` to match. A mismatch is blocked by the policy, which is the intended behavior.
 
 How the pieces fit:
 
 - `provider-maas.yaml` declares the model host and the env var (`MAAS_API_KEY`). OpenShell only injects the key into requests to that host, from the `node` binary.
-- `models.json` (baked into the image) tells pi the base URL, API type and model id.
+- The base URL and model id are passed into the sandbox as environment variables (`PI_BASE_URL`, `PI_MODEL`) with `openshell sandbox create --env`. `pi-run.sh` writes pi's `models.json` from them at start, because pi does not expand `$VARS` in those fields (only in `apiKey`). `models.json` in the image is just a fallback.
 - Inside the sandbox pi sees only a placeholder (`openshell:resolve...`) for the key, never the real token.
 
 ```bash

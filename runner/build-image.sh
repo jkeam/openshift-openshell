@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 NAMESPACE="${NAMESPACE:-openshell}"
 CTX="$(mktemp -d)"; trap 'rm -rf "$CTX"' EXIT
-cp "$ROOT/runner/Dockerfile" "$ROOT/runner/run.sh" "$CTX/"
+cp "$ROOT/runner/Dockerfile" "$ROOT/runner/run.sh" "$ROOT/runner/provider-setup.sh" "$CTX/"
 cp "$ROOT/pi/"{policy.yaml,test-policy.sh,test-agent.sh,pi-run.sh,provider-maas.yaml} "$CTX/"
 oc -n "$NAMESPACE" get bc/openshell-runner >/dev/null 2>&1 \
   || oc -n "$NAMESPACE" new-build --name openshell-runner --binary --strategy=docker

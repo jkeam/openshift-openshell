@@ -22,6 +22,12 @@ spec:
           env:
             - name: OPENSHELL_GATEWAY_ENDPOINT
               value: http://openshell.openshell.svc.cluster.local:8080
+            # Model settings handed to the pi sandbox (pi/pi-run.sh builds models.json from these).
+            # The host in PI_BASE_URL must match the host in pi/provider-maas.yaml.
+            - name: PI_BASE_URL
+              value: http://maas.apps.ocp.rt2lg.sandbox2556.opentlc.com/llm/qwen3-4b-instruct/v1
+            - name: PI_MODEL
+              value: qwen3-4b-instruct
             - name: MAAS_API_KEY
               valueFrom:
                 secretKeyRef:

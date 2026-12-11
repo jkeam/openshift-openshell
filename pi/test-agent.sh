@@ -11,10 +11,12 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 NAMESPACE="${NAMESPACE:-openshell}"
 PROVIDER="${PROVIDER:-maas}"
-MODEL="${MODEL:-qwen3-4b-instruct}"
+MODEL="${PI_MODEL:-${MODEL:-qwen3-4b-instruct}}"
 POLICY="${POLICY:-$HERE/policy.yaml}"
 IMAGE="${IMAGE:-image-registry.openshift-image-registry.svc:5000/${NAMESPACE}/pi-agent:latest}"
 SANDBOX="${SANDBOX:-pi-demo-$$}"
+# Model settings, injected into the sandbox with --env (pi-run.sh builds models.json from them)
+BASE_URL="${PI_BASE_URL:-http://maas.apps.ocp.rt2lg.sandbox2556.opentlc.com/llm/qwen3-4b-instruct/v1}"
 
 PF_PID=""
 cleanup() { openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true; [[ -n "$PF_PID" ]] && kill "$PF_PID" 2>/dev/null || true; }
@@ -29,7 +31,8 @@ openshell provider list 2>&1 | awk 'NR>1{print $1}' | grep -qx "$PROVIDER" \
   || { echo "Provider '$PROVIDER' not found. Create it first (pi/README.md, Step 4)." >&2; exit 1; }
 
 echo "==> Creating sandbox '$SANDBOX' (provider=$PROVIDER)"
-openshell sandbox create --name "$SANDBOX" --from "$IMAGE" --provider "$PROVIDER" --policy "$POLICY" -- sleep 1800 >/tmp/"$SANDBOX".log 2>&1 &
+openshell sandbox create --name "$SANDBOX" --from "$IMAGE" --provider "$PROVIDER" --policy "$POLICY" \
+  --env "PI_BASE_URL=$BASE_URL" --env "PI_MODEL=$MODEL" -- sleep 1800 >/tmp/"$SANDBOX".log 2>&1 &
 for _ in $(seq 1 60); do openshell sandbox exec "$SANDBOX" -- true >/dev/null 2>&1 && break; sleep 3; done
 openshell sandbox exec "$SANDBOX" -- true >/dev/null 2>&1 || { echo "Sandbox not ready:"; cat /tmp/"$SANDBOX".log; exit 1; }
 openshell sandbox upload --no-git-ignore "$SANDBOX" "$HERE/pi-run.sh" /tmp/ >/dev/null

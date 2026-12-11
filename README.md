@@ -1,5 +1,7 @@
 # OpenShell on OpenShift
 
+**New here? Start with the [simple guide](docs/GUIDE.md).**
+
 A script that installs [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) onto an OpenShift cluster you are already logged in to as a cluster admin.
 
 > **This is an evaluation setup.** TLS is disabled and unauthenticated users are allowed. Do not expose it beyond your own machine/cluster. See [Going to production](#going-to-production).
