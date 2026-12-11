@@ -2,7 +2,7 @@
 
 How a policy file works, using `pi/policy.yaml` as the example. For the idea behind policies, see [CONCEPTS.md](CONCEPTS.md).
 
-A policy has four sections. Together they decide which of the demo's tests pass.
+A policy file has `version` plus up to five sections (see [Everything a policy can control](#everything-a-policy-can-control)). The demo policy uses `version` and three of the sections, and together they decide which of the demo's tests pass.
 
 ## 1. `version`
 
@@ -110,3 +110,64 @@ NET:OPEN  DENIED  /usr/bin/curl -> example.com:443 ... transparent_tcp_policy_de
 ```
 
 View it with `openshell logs <sandbox> --since 10m --source sandbox`. Don't filter by `--level warn`, which hides policy events.
+
+## Everything a policy can control
+
+From the official docs (OpenShell v0.1.12), [Sandbox Policies overview](https://docs.nvidia.com/openshell/how-it-works/policies/overview). A policy is YAML that controls what a sandbox can access. OpenShell denies anything the policy doesn't allow.
+
+| Section | Controls | Enforced by | Takes effect | Used in `pi/policy.yaml` |
+| --- | --- | --- | --- | --- |
+| `filesystem_policy` | Paths processes can read, or read and write | Landlock, a Linux kernel feature | At sandbox startup | Yes |
+| `landlock` | Whether the sandbox still starts, without your filesystem rules, if they can't be applied | The sandbox runtime | At sandbox startup | Yes |
+| `process` | The user and group processes run as | Docker or Podman, when they create the sandbox | At sandbox creation | No |
+| `network_policies` | Which destinations each program can reach, and which requests it can send | The sandbox's network proxy | While the sandbox runs | Yes |
+| `network_middlewares` | Extra inspection, changes or blocking of traffic that network rules already allow | The sandbox's network proxy | While the sandbox runs | No |
+
+Filesystem, Landlock and process settings are fixed once the sandbox starts. Network rules and middleware can change while it runs. Network rules are most of a typical policy: every outbound connection is denied unless a rule allows it.
+
+## Where the active policy comes from
+
+Every sandbox runs under a policy, even if you don't give it one. When several are available, OpenShell uses the first that applies:
+
+1. **A global policy**, which a gateway administrator applies to every sandbox.
+2. **The sandbox's saved policy.** At creation, `--policy` takes precedence over the `OPENSHELL_SANDBOX_POLICY` environment variable. Later policy changes update the saved policy. (This is how our sandboxes get `pi/policy.yaml`.)
+3. **A policy included in the sandbox image.** If it's invalid, the workload won't start, and OpenShell does not fall back to the default.
+4. **OpenShell's restrictive default policy**, which allows no outbound network access.
+
+### Base and effective policy
+
+- The policy chosen above is the **base** policy.
+- **Attached providers add network rules** to it. For us that's the `_provider_maas` rule.
+- The **effective** policy is the base plus those provider rules. It's what the sandbox actually enforces.
+
+When you edit a policy, start from the base so you don't copy provider-owned rules into your file. To see them:
+
+```bash
+openshell policy get NAME --base      # the policy you wrote
+openshell policy get NAME --full      # the effective policy, including provider rules
+openshell policy get NAME --rev 1 --base   # an earlier version
+```
+
+(All three were run here.)
+
+### Global policy
+
+A gateway administrator can apply one policy to every sandbox. It **replaces** each sandbox's own policy instead of limiting it. While it's active, OpenShell blocks sandbox policy changes and proposal approvals, and **suppresses provider-contributed network rules**. For this repo that would cut pi off from its model, since the model host's rule comes from the provider. Deleting the global policy restores normal behavior. We don't use one and haven't tried it.
+
+## Official docs for more
+
+All under `https://docs.nvidia.com/openshell/`:
+
+| Page | What's there |
+| --- | --- |
+| [`how-it-works/policies/overview`](https://docs.nvidia.com/openshell/how-it-works/policies/overview) | The page summarized above |
+| [`how-it-works/policies/schema`](https://docs.nvidia.com/openshell/how-it-works/policies/schema) | Every field, default and validation rule |
+| [`how-it-works/policies/network-rules`](https://docs.nvidia.com/openshell/how-it-works/policies/network-rules) | How network rules are evaluated, with examples |
+| [`how-it-works/policies/manage-policies`](https://docs.nvidia.com/openshell/how-it-works/policies/manage-policies) | Create, update, verify and roll back policies; apply a global policy |
+| [`how-it-works/policies/default-policy`](https://docs.nvidia.com/openshell/how-it-works/policies/default-policy) | The default policy |
+| [`how-it-works/policies/prover`](https://docs.nvidia.com/openshell/how-it-works/policies/prover) | Checks that a policy grants no more access than a boundary you define |
+| [`how-it-works/policies/advisor`](https://docs.nvidia.com/openshell/how-it-works/policies/advisor) | Lets an agent propose narrow network rules for you to review |
+| [`extensibility/supervisor-middleware`](https://docs.nvidia.com/openshell/extensibility/supervisor-middleware) | How `network_middlewares` process traffic |
+| [`tutorials/first-network-policy`](https://docs.nvidia.com/openshell/latest/tutorials/first-network-policy) | Tutorial: write a first network policy in a running sandbox |
+
+Append `.md` to any of these URLs to get the page as plain Markdown. The ones I haven't read myself (everything except the overview and, earlier, the schema and manage-policies pages) are listed only as pointers.

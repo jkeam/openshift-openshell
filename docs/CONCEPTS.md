@@ -2,6 +2,35 @@
 
 What the words mean and how the parts connect. No commands here. For commands, see [GUIDE.md](GUIDE.md) and [CLI.md](CLI.md).
 
+## Architecture
+
+![OpenShell system architecture: user interfaces (CLI, SDK, TUI) talk to the gateway (API server, policy prover, durable state, compute driver). The compute driver places each sandbox in the OpenShell runtime, where a supervisor governs a network-isolated sandbox holding the untrusted agent. The only allowed network path is through the supervisor to approved external services and models. A policy lifecycle strip shows the agent proposing a change, the gateway's prover checking it, a human approving it, and the supervisor reloading it.](openshell-system-architecture.svg)
+
+*Diagram from the [OpenShell documentation](https://docs.nvidia.com/openshell/), unmodified. It is Apache-2.0 licensed, and the license header is kept in the file.*
+
+The diagram has three zones, read top to bottom:
+
+- **User interfaces** are the ways you talk to OpenShell: the CLI (the `openshell` command we use), an SDK, and a terminal UI. They reach the gateway over gRPC/HTTP.
+- **The gateway (control plane)** is the manager. Its **API server** handles requests and authentication. The **policy prover** checks proposed policy changes. **Durable state** stores sandboxes, policies, providers and settings. The **compute driver** creates each sandbox and fences it in.
+- **The OpenShell runtime (data plane)** is where agents run. A **supervisor** governs the agent: it evaluates policy, resolves credentials, handles DNS and proxying, and keeps a session open to the gateway. The **sandbox** itself is network-isolated and holds the **agent**, which is untrusted. Its only permitted network path is a mediated channel to the supervisor, and the supervisor connects to the approved external services (APIs and tools) and models.
+
+The **policy lifecycle** strip along the bottom is a separate path: the agent *proposes* a policy change, the gateway's prover checks it and flags risky new access, you approve it (manually by default), and the supervisor reloads the approved policy and retries. We haven't used that proposal flow here; our policy changes are made directly with `policy update` and `policy set`.
+
+### How this maps to what we built
+
+| In the diagram | In this repo's cluster |
+| --- | --- |
+| CLI | The `openshell` command in the runner image (and the toolbox pod) |
+| Gateway | The `openshell-0` pod in the `openshell` namespace |
+| Compute driver | The gateway's Kubernetes driver, which makes sandbox pods. Agent Sandbox (`agent-sandbox-system`) must be installed for it |
+| Durable state | The gateway's database on its persistent volume: policies, and the `maas` provider |
+| Supervisor | The process whose log lines (`openshell_supervisor`) end up in `openshell logs`. It fetches the sandbox's policy from the gateway |
+| Sandbox and agent | The sandbox pod (`default--<name>`) running pi |
+| Credential resolution | The placeholder `openshell:resolve...` that pi sees, swapped for the real key on allowed requests |
+| External services and models | `api.github.com` (allowed by `allow_github_reads`) and the MaaS model host (allowed by the provider's rule) |
+
+This fits what we saw with `oc exec` straight into a sandbox pod, which bypassed the filesystem rules (see [CLI.md](CLI.md)): the supervisor governs the agent's processes, and a shell opened from outside it is not governed. That is my reading of the diagram and the test, not something the docs state.
+
 ## The parts
 
 | Term | What it is |

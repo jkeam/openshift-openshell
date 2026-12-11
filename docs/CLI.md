@@ -12,7 +12,8 @@ openshell sandbox list
 openshell sandbox exec NAME -- <cmd>           # run a command in a running sandbox
 openshell sandbox exec --tty NAME -- <cmd>     # same, interactive (a terminal is needed)
 openshell logs NAME --since 10m --source sandbox
-openshell policy get NAME --full               # the effective policy
+openshell policy get NAME --base               # the policy you wrote (no provider rules)
+openshell policy get NAME --full               # the effective policy, including provider rules
 openshell policy lint FILE                     # validate a policy file offline
 openshell policy update NAME --remove-rule RULE --wait   # change network rules on a running sandbox
 openshell policy set NAME --policy FILE --wait           # replace the whole policy on a running sandbox

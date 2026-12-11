@@ -147,4 +147,5 @@ The official docs describe TLS options: Gateway API with `BackendTLSPolicy` (Ope
 
 - [Original gist](https://gist.github.com/jkeam/cfb7899f0f360d7efe502cebc838a2fb)
 - [OpenShell on OpenShift (NVIDIA docs)](https://docs.nvidia.com/openshell/kubernetes/openshift)
+- [Sandbox policies (NVIDIA docs)](https://docs.nvidia.com/openshell/how-it-works/policies/overview)
 - [Helm chart README](https://github.com/NVIDIA/OpenShell/blob/main/deploy/helm/openshell/README.md#install-on-openshift)
