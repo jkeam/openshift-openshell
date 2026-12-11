@@ -88,7 +88,7 @@ MaaS tokens expire after a few hours, so expect to do this often. A `401 status 
 
 | You see | Likely cause | Fix |
 | --- | --- | --- |
-| Agent test fails, model errors in the log | Token expired | Update the key (above) |
+| Agent test stops with `ERROR: the model rejected the API key (401)` | Token expired or wrong | Update the key (above) |
 | `transport error` from `openshell` on your laptop | No port-forward running | Use the Job instead |
 | `protobuf` or `invalid wire type` errors | CLI and gateway versions differ | Match the chart version to the CLI (README, Upgrading) |
 | Agent can't do something you expected | The policy blocks it | Check `pi/policy.yaml`, and the audit log in the Job output |

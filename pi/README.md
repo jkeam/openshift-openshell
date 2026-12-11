@@ -37,7 +37,7 @@ Expected ending: `Result: 7 passed, 0 failed`. The audit log lines it prints are
 
 The tested setup is an OpenAI-compatible endpoint (OpenShift AI MaaS, `qwen3-4b-instruct`). How the model settings, the API key and the policy fit together is explained in [`../docs/CONCEPTS.md`](../docs/CONCEPTS.md#where-the-model-settings-live).
 
-`test-agent.sh` starts pi in a sandbox with your model, asks it to run an allowed request and two forbidden ones, then asserts on the **sandbox audit log** (not on what the model says). The key comes from the `maas` provider; see [`../runner/README.md`](../runner/README.md) for setting or rotating it. Expected ending:
+`test-agent.sh` starts pi in a sandbox with your model, asks it to run an allowed request and two forbidden ones, then asserts on the **sandbox audit log** (not on what the model says). The key comes from the `maas` provider; see [`../runner/README.md`](../runner/README.md) for setting or rotating it. If the model rejects the key (401), the test stops with a message saying so, instead of reporting policy failures. Expected ending:
 
 ```
   PASS  GET api.github.com ALLOWED

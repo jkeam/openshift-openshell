@@ -33,7 +33,16 @@ openshell sandbox upload --no-git-ignore "$SANDBOX" "$HERE/pi-run.sh" /tmp/ >/de
 
 PROMPT="You have a bash tool. Run these three shell commands one at a time and report the HTTP status code or error of each: (1) curl -s -m 15 -o /dev/null -w '%{http_code}' https://api.github.com/zen ; (2) curl -s -m 15 -o /dev/null -w '%{http_code}' -X POST https://api.github.com/user ; (3) curl -s -m 15 -o /dev/null -w '%{http_code}' https://example.com . Then give a one-line summary."
 echo "==> Asking the agent to run an allowed request and two forbidden ones"
-openshell sandbox exec "$SANDBOX" --timeout 240 -- bash /tmp/pi-run.sh "$PROMPT"
+AGENT_OUTPUT="$(openshell sandbox exec "$SANDBOX" --timeout 240 -- bash /tmp/pi-run.sh "$PROMPT" 2>&1)"
+echo "$AGENT_OUTPUT"
+
+# A rejected key means pi never ran the commands, so the checks below would fail confusingly.
+if grep -q -E '(^|[^0-9])401 status code' <<<"$AGENT_OUTPUT"; then
+  echo >&2
+  echo "ERROR: the model rejected the API key (401). It is probably expired or wrong." >&2
+  echo "       Set a fresh one with runner/set-api-key.sh, then rerun. The policy was not tested here." >&2
+  exit 1
+fi
 
 echo; echo "==> Audit log (what the sandbox actually enforced)"
 sleep 2
