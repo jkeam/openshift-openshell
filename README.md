@@ -24,7 +24,7 @@ Install [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) on an OpenShift 
    - `server.disableTls=true` (plain HTTP)
    - `server.auth.allowUnauthenticatedUsers=true`
    - `podSecurityContext.fsGroup=null` and `securityContext.runAsUser=null`, so OpenShift's SCCs assign the UID and fsGroup
-5. **Wait**: waits for the gateway StatefulSet (or Deployment, with an external DB) to roll out.
+5. **Wait**: waits for the gateway StatefulSet to roll out, then prints the next steps.
 
 It is safe to re-run.
 
@@ -43,32 +43,14 @@ oc login https://api.mycluster.example.com:6443   # as cluster admin
 ./install-openshell.sh
 ```
 
-Print the options with `./install-openshell.sh --help`.
-
 ### Configuration
 
-Set these as environment variables:
+Two optional environment variables, for upgrading versions:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `NAMESPACE` | `openshell` | Target namespace |
-| `RELEASE_NAME` | `openshell` | Helm release name |
-| `CHART_REF` | `oci://quay.io/ai-openshell/charts/openshell` | Chart location |
-| `CHART_VERSION` | `0.1.12` | Chart version. Keep it in step with your `openshell` CLI version. |
+| `CHART_VERSION` | `0.1.12` | OpenShell chart version. Keep it in step with your `openshell` CLI version. |
 | `AGENT_SANDBOX_VERSION` | `v0.5.4` | Agent Sandbox release |
-| `ALLOW_UNAUTHENTICATED` | `true` | Allow unauthenticated users (evaluation only) |
-| `GRANT_PRIVILEGED_SCC` | `false` | Grant the `privileged` SCC to `openshell-sandbox`. The official docs say this is not needed. |
-| `EXTERNAL_DB_SECRET` | unset | Secret with key `uri` holding a Postgres URI. Switches the gateway from StatefulSet + SQLite to a Deployment. |
-| `ROLLOUT_TIMEOUT` | `300s` | How long to wait for rollout |
-
-Example with an external Postgres:
-
-```bash
-oc new-project openshell
-oc create secret generic openshell-pg -n openshell \
-  --from-literal=uri='postgresql://user:pass@host:5432/dbname'
-EXTERNAL_DB_SECRET=openshell-pg ./install-openshell.sh
-```
 
 ## Where things get installed
 
@@ -83,49 +65,11 @@ EXTERNAL_DB_SECRET=openshell-pg ./install-openshell.sh
 
 ## Verify
 
-1. Check the pod and service:
+```bash
+oc -n openshell get pods,svc
+```
 
-   ```bash
-   oc -n openshell get pods,svc
-   ```
-
-   `openshell-0` should be `1/1 Running`.
-
-2. Quick check that the gateway answers. In one terminal:
-
-   ```bash
-   oc -n openshell port-forward svc/openshell 8080:8080
-   ```
-
-   In another:
-
-   ```bash
-   curl -i --http2-prior-knowledge http://127.0.0.1:8080/
-   ```
-
-   An HTTP `404` is expected: it is a gRPC service with no root page. A connection error means the gateway is not reachable.
-
-3. Full check with the CLI. Keep the port-forward running, then:
-
-   ```bash
-   # install the CLI, if needed
-   curl -LsSf https://raw.githubusercontent.com/NVIDIA/OpenShell/main/install.sh | sh
-
-   openshell gateway add http://127.0.0.1:8080 --local --name openshift
-   openshell status
-   ```
-
-   The CLI and gateway versions must match. A newer CLI against an older gateway fails with protobuf decode errors on `sandbox create`.
-
-4. Smoke-test a sandbox (still with the port-forward running):
-
-   ```bash
-   openshell sandbox create --name smoke-test --no-keep -- echo hello-from-sandbox
-   ```
-
-   It should print `hello-from-sandbox` and then delete the sandbox.
-
-Steps 2 to 4 need a port-forward from your machine. To skip them, use the in-cluster demo below, which checks the same things.
+`openshell-0` should be `1/1 Running`. The demo below is the full check.
 
 ## Run the demo (inside the cluster)
 
