@@ -2,7 +2,14 @@
 
 **New here? Start with the [simple guide](docs/GUIDE.md).**
 
-A script that installs [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) onto an OpenShift cluster you are already logged in to as a cluster admin.
+Install [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) on an OpenShift cluster, then run the [pi](https://pi.dev/) agent in a sandbox under a policy and prove the policy blocks forbidden actions. Everything can run inside the cluster.
+
+| Part | What it is |
+| --- | --- |
+| `install-openshell.sh` | Installs OpenShell. Run once, as cluster admin. |
+| `pi/` | The agent: image, policy, model settings, and the demo scripts. See [pi/README.md](pi/README.md). |
+| `runner/` | Runs the demos and sets the API key as Jobs inside the cluster. |
+| `docs/GUIDE.md` | The simple, plain-language guide. |
 
 > **This is an evaluation setup.** TLS is disabled and unauthenticated users are allowed. Do not expose it beyond your own machine/cluster. See [Going to production](#going-to-production).
 
@@ -71,6 +78,8 @@ EXTERNAL_DB_SECRET=openshell-pg ./install-openshell.sh
 | Agent Sandbox controller | `agent-sandbox-system` namespace |
 | Agent Sandbox CRDs and cluster roles | cluster-scoped |
 | Sandbox pods | `openshell` namespace (default workspace), named `<workspace>--<sandbox>` |
+| Pi image and runner image | `openshell` namespace: BuildConfigs and ImageStreams `pi-agent` and `openshell-runner`, in the internal registry |
+| Demo and key-setting Jobs | `openshell` namespace: `openshell-demo`, `openshell-set-api-key` |
 
 ## Verify
 
@@ -116,27 +125,45 @@ EXTERNAL_DB_SECRET=openshell-pg ./install-openshell.sh
 
    It should print `hello-from-sandbox` and then delete the sandbox.
 
-## Using it: run an agent under a policy
+Steps 2 to 4 need a port-forward from your machine. To skip them, use the in-cluster demo below, which checks the same things.
 
-Once installed, see [pi/README.md](pi/README.md) to build an agent image (pi), write a policy, and run `pi/test-policy.sh`, a repeatable demo that proves the policy blocks forbidden requests.
+## Run the demo (inside the cluster)
 
-## Run everything inside the cluster (no laptop, no port-forward)
-
-The `openshell` CLI can run in a pod and reach the gateway at `http://openshell.openshell.svc.cluster.local:8080`. A Job does that and runs both demos:
+The `openshell` CLI runs in a pod and reaches the gateway at `http://openshell.openshell.svc.cluster.local:8080`. After installing OpenShell, do these once:
 
 ```bash
-runner/build-image.sh                 # builds the runner image in-cluster (CLI + demo scripts)
+pi/build-image.sh                  # the pi agent image (what runs in the sandbox)
+runner/build-image.sh              # the runner image (CLI + demo scripts; what the Job runs)
+runner/set-api-key.sh --clipboard  # store your model API key in the gateway
+```
+
+Then run the demo:
+
+```bash
 oc apply -f runner/job.yaml
 oc -n openshell logs -f job/openshell-demo
 ```
 
-It exits 0 only if every check passes. Re-run with `oc -n openshell delete job openshell-demo` and apply again.
+The Job runs two tests and exits 0 only if every check passes:
 
-To load or refresh the model token from inside the cluster, create the optional secret first (without it, the Job uses the `maas` provider already stored in the gateway):
+- **Policy test** (no model): a sandbox with `pi/policy.yaml` allows a read-only GitHub request and blocks a POST, an unlisted host, and writes outside `/tmp` and `/workspace`.
+- **Agent test** (pi + your model): pi is told to attempt the same allowed and forbidden requests, and the sandbox audit log proves what was blocked.
+
+Re-run with `oc -n openshell delete job openshell-demo`, then apply again. Rebuild the runner image (`runner/build-image.sh`) after changing `pi/policy.yaml` or any script it copies.
+
+### Model settings
+
+The Job passes the model URL and name to the sandbox as environment variables (`PI_BASE_URL`, `PI_MODEL` in `runner/job.yaml`). To use a different model server, also change the host in `pi/provider-maas.yaml` to match. A mismatch is blocked by the policy.
+
+### Setting or rotating the API key
 
 ```bash
-read -rs T && oc -n openshell create secret generic maas-token --from-literal=token="$T"; unset T
+runner/set-api-key.sh --clipboard   # or run with no flag to be prompted
 ```
+
+It stores the key in a temporary Secret, runs a Job (`runner/job-set-api-key.yaml`) that gives it to the gateway, then deletes the Secret. It prints the key length, since long MaaS tokens can get truncated when pasted into a terminal prompt. MaaS tokens expire after a few hours. A `401 status code` in the agent test means it's time to rotate.
+
+For more detail on the policy and the agent, see [pi/README.md](pi/README.md). For a plain-language overview, see [docs/GUIDE.md](docs/GUIDE.md).
 
 ## Upgrading
 
@@ -158,7 +185,6 @@ oc delete project openshell
 # Remove the Agent Sandbox controller and CRDs (affects the whole cluster)
 oc delete -f https://github.com/kubernetes-sigs/agent-sandbox/releases/download/v0.5.4/sandbox-with-extensions.yaml
 ```
-
 
 ## Going to production
 

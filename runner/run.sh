@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Entrypoint of the in-cluster runner. Talks to the gateway via its Service DNS name,
-# so no port-forward is needed. Exits non-zero if any demo fails.
+# Entrypoint of the in-cluster runner. Talks to the gateway via its Service DNS name.
+# Exits non-zero if any demo fails.
 set -uo pipefail
 mkdir -p "$HOME"
 export OPENSHELL_GATEWAY_ENDPOINT="${OPENSHELL_GATEWAY_ENDPOINT:-http://openshell.openshell.svc.cluster.local:8080}"

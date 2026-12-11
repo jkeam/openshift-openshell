@@ -1,4 +1,4 @@
-# Runs the OpenShell policy demos entirely inside the cluster (no port-forward, no laptop).
+# Runs the OpenShell policy demos entirely inside the cluster.
 #   oc apply -f runner/job.yaml && oc -n openshell logs -f job/openshell-demo
 # Re-run: oc -n openshell delete job openshell-demo; oc apply -f runner/job.yaml
 #

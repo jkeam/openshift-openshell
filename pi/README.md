@@ -28,8 +28,8 @@ Key rules:
 | `test-policy.sh` | The demo. Proves the policy is enforced. No model credentials needed. |
 | `test-agent.sh` | The end-to-end demo: pi (with a real model) is told to do forbidden things, and the audit log proves they were blocked. |
 | `provider-maas.yaml` | Provider profile for the model endpoint (OpenShift AI MaaS). |
-| `models.json` | pi's custom-provider config (base URL, model id), baked into the image. |
-| `pi-run.sh` | Runs inside the sandbox: sets `HOME`/agent dir to `/tmp`, then runs `pi -p`. |
+| `models.json` | Fallback pi model config baked into the image. Normally `pi-run.sh` writes it from `PI_BASE_URL` and `PI_MODEL`. |
+| `pi-run.sh` | Runs inside the sandbox: sets `HOME`/agent dir to `/tmp`, writes `models.json` from the environment, then runs `pi -p`. |
 | `provider-openrouter.yaml` | Alternative profile template (from the upstream tutorial, untested here). |
 
 ## Step 1: Build the image
@@ -79,6 +79,8 @@ For finer control than `access:`, use explicit `rules` and `deny_rules` (deny wi
 pi/test-policy.sh
 ```
 
+This script needs the `openshell` CLI and a reachable gateway. The in-cluster Job in the top-level README runs it for you.
+
 It creates a sandbox with the policy, runs commands inside it, and asserts:
 
 | Test | Expected |
@@ -109,18 +111,13 @@ How the pieces fit:
 - The base URL and model id are passed into the sandbox as environment variables (`PI_BASE_URL`, `PI_MODEL`) with `openshell sandbox create --env`. `pi-run.sh` writes pi's `models.json` from them at start, because pi does not expand `$VARS` in those fields (only in `apiKey`). `models.json` in the image is just a fallback.
 - Inside the sandbox pi sees only a placeholder (`openshell:resolve...`) for the key, never the real token.
 
-```bash
-# 1. one-time: register the profile
-openshell profile lint   -f pi/provider-maas.yaml
-openshell profile import -f pi/provider-maas.yaml
+Store your key in the gateway (it also registers the provider profile the first time):
 
-# 2. store your key in the gateway (read -s keeps it out of history and off screen)
-read -rs MAAS_API_KEY && export MAAS_API_KEY
-openshell provider create --name maas --type maas --credential MAAS_API_KEY
-unset MAAS_API_KEY
+```bash
+runner/set-api-key.sh --clipboard
 ```
 
-(MaaS tokens are short-lived. If the model calls start failing with 401, update the key: `openshell provider update maas --credential MAAS_API_KEY="$NEW_TOKEN"`.)
+MaaS tokens are short-lived. If the model calls fail with `401`, run the same command again with a fresh token.
 
 Then run the end-to-end demo, where the agent is told to attempt forbidden actions:
 
@@ -147,7 +144,7 @@ openshell sandbox connect pi       # then: bash /tmp/pi-run.sh "your prompt"
 openshell logs pi --tail --source sandbox   # in another terminal
 ```
 
-`pi-run.sh` exists because pi writes under `$HOME`, which is read-only in the sandbox. It points `HOME` and `PI_CODING_AGENT_DIR` at `/tmp` and copies in `models.json`.
+`pi-run.sh` exists because pi writes under `$HOME`, which is read-only in the sandbox. It points `HOME` and `PI_CODING_AGENT_DIR` at `/tmp` and writes `models.json` from `PI_BASE_URL` and `PI_MODEL` (falling back to the copy in the image).
 
 ## Day-to-day commands
 
@@ -162,7 +159,7 @@ openshell policy set NAME --policy p.yaml --wait   # hot-reload network rules
 openshell sandbox delete NAME
 ```
 
-A sandbox ends when its main command exits (use `-- sleep 600` to keep one alive for `exec`). The gateway port-forward (`oc -n openshell port-forward svc/openshell 8080:8080`) must be running for any CLI command.
+A sandbox ends when its main command exits (use `-- sleep 600` to keep one alive for `exec`). From your own machine, the CLI must be able to reach the gateway (for example through `oc -n openshell port-forward svc/openshell 8080:8080`). Inside the cluster it uses the Service address, `http://openshell.openshell.svc.cluster.local:8080`.
 
 ## Gotchas learned the hard way
 

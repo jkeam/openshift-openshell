@@ -34,7 +34,7 @@ Read this first. The other READMEs have the details.
                             └─────────────────────────────────────────┘
 ```
 
-Everything runs on the cluster. No port-forward and nothing on your laptop is needed, as long as you use the Job.
+Everything runs on the cluster.
 
 ## The words
 
