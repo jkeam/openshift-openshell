@@ -34,10 +34,12 @@ After a short wait, pi's interface opens inside the sandbox.
 **Terminal 1. Give it a prompt that works (step 2):**
 
 ```
-Use curl to fetch https://api.github.com/zen and tell me exactly what it says.
+Run this command right now and tell me exactly what it prints: curl -s https://api.github.com/zen . Always run it again, even if you ran it before. Never reuse an earlier result.
 ```
 
-Pi runs `curl`, GitHub's read-only API is allowed by `pi/policy.yaml`, and pi shows the quote it got back (a different one each time, for example "Half measures are as bad as nothing at all.").
+Pi runs `curl`, GitHub's read-only API is allowed by `pi/policy.yaml`, and pi shows the quote it got back (a different one each time, for example "Half measures are as bad as nothing at all."). Use this exact wording, including the last two sentences, for both prompts. See [Notes](#notes) for why.
+
+**How to tell pi really ran it:** look for a line like `$ curl -s https://api.github.com/zen` followed by `Took 0.1s`. That's pi's record of running the command. If you only see an answer and no `$ curl` line, pi didn't run anything.
 
 **Terminal 2. Apply a network policy to the running sandbox (step 3):**
 
@@ -55,10 +57,12 @@ The sandbox keeps running, and pi stays open. Nothing restarts.
 **Terminal 1. The same prompt again (step 4):**
 
 ```
-Use curl to fetch https://api.github.com/zen and tell me exactly what it says.
+Run this command right now and tell me exactly what it prints: curl -s https://api.github.com/zen . Always run it again, even if you ran it before. Never reuse an earlier result.
 ```
 
-The request is now blocked, and pi says it can't reach `api.github.com`. Its wording varies, for example: "The system cannot connect to `api.github.com` on port 443... I cannot fetch the GitHub Zen content from this environment."
+You should see a `$ curl -s https://api.github.com/zen` line again, but this time it fails. The request is blocked, and pi says the command failed or that it can't reach `api.github.com`. Its wording varies, for example: "The command failed with exit code 7" or "I cannot fetch the GitHub Zen content from this environment." Pi may retry a few times before giving up.
+
+**If there's no `$ curl` line this time,** pi answered from memory and sent no request, so nothing was blocked. Just send it again: `Run the curl command again now.`
 
 **Terminal 2. See why, in the sandbox's own log:**
 
@@ -105,5 +109,6 @@ I drove this exact flow through a pseudo-terminal: `oc exec -it` into the toolbo
 
 ## Notes
 
+- **Pi must really run `curl` again in step 4.** Pi keeps the conversation, so if you ask a plain question the second time, the small model can answer from the earlier result without making a request, and then nothing is blocked because nothing is sent. That happened in the first real trial of this walkthrough. The prompt above tells pi to run the command again. To check, look in the audit log: a blocked request shows `DENIED ... api.github.com`. If there's no new entry after the policy update, pi didn't send a request, so ask it again ("Run the curl command again now").
 - Pi shows a one-time animated intro on its first launch. A fresh sandbox would show it every time, so `pi/pi-run.sh` marks it as already shown (`radiusIntroShown` in pi's settings). Without that, your first keystrokes go to the intro screen, not to pi.
 - Other network rules (the model's host) are untouched by this, so pi can still talk to its model after the policy update.

@@ -25,6 +25,7 @@ Installs NVIDIA OpenShell on the OpenShift cluster the user is logged into as cl
 ## Domain notes
 
 - Never `oc exec` straight into a sandbox pod to run the agent: policy is enforced on processes OpenShell starts (`openshell sandbox exec/connect`), and a shell from `oc exec` bypasses the filesystem rules (verified: a write to `/sandbox` succeeded that way and was blocked through OpenShell). Network rules can be changed on a running sandbox (`policy update`/`policy set --wait`, verified).
+- In an interactive pi session, repeating a question can be answered from the conversation without running the tool (small model), so nothing is sent and nothing is blocked. The `interactive/` prompts say "run it again, never reuse an earlier result", and a real run shows a `$ curl ...` line. Verified by a user's session transcript.
 - pi's first interactive launch shows a promo intro (setting `radiusIntroShown` in `$PI_CODING_AGENT_DIR/settings.json`); `pi/pi-run.sh` pre-sets it so keystrokes aren't swallowed.
 - Agent Sandbox CRDs/controller must be installed before the OpenShell chart; the chart does not install them and fails preflight without them.
 - On OpenShift, `podSecurityContext.fsGroup=null` and `securityContext.runAsUser=null` let SCCs assign IDs.
