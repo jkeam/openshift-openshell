@@ -2,20 +2,23 @@
 
 ## Project
 
-A single bash script (`install-openshell.sh`) that installs NVIDIA OpenShell on the OpenShift cluster the user is currently logged into as cluster admin. `README.md` is the user-facing doc.
+Installs NVIDIA OpenShell on the OpenShift cluster the user is logged into as cluster admin (`install-openshell.sh`), then runs the pi agent in a sandbox under a policy and proves the policy blocks forbidden actions, all as in-cluster Jobs (`pi/`, `runner/`). `README.md` and `docs/` are the user-facing docs.
 
 ## Layout
 
 - `install-openshell.sh`: the installer. Two optional env vars (`CHART_VERSION`, `AGENT_SANDBOX_VERSION`); namespace and release name are fixed at `openshell`.
+- `docs/`: `GUIDE.md` (plain-language guide), `CONCEPTS.md` (definitions and how the parts connect), `POLICIES.md` (the policy file explained), `CLI.md` (commands and lessons learned).
 - `README.md`: what the script does, prerequisites, config table, verify/uninstall steps.
-- `runner/`: runs the pi demos inside the cluster. `Dockerfile` (UBI + openshell CLI, checksum-verified), `run.sh` (entrypoint), `build-image.sh`, `job.yaml`, plus `set-api-key.sh` (local helper: prompts for/reads the key, stores it in a temporary Secret, runs `job-set-api-key.yaml`, which calls `provider-setup.sh` in the image; key length is checked because MaaS JWTs exceed macOS's 1024-char tty line limit). The CLI talks to the gateway via `OPENSHELL_GATEWAY_ENDPOINT` (the in-cluster Service).
+- `runner/`: runs the pi demos inside the cluster. `Dockerfile` (UBI + openshell CLI, checksum-verified), `run.sh` (entrypoint), `build-image.sh`, `job.yaml`, `job-set-api-key.yaml`, `provider-setup.sh`, plus `set-api-key.sh` (local helper: prompts for/reads the key, stores it in a temporary Secret, runs `job-set-api-key.yaml`, which calls `provider-setup.sh` in the image; key length is checked because MaaS JWTs exceed macOS's 1024-char tty line limit). The CLI talks to the gateway via `OPENSHELL_GATEWAY_ENDPOINT` (the in-cluster Service).
 - `pi/`: demo of running the pi agent under a policy: `Dockerfile`, `build-image.sh` (in-cluster build), `policy.yaml`, `test-policy.sh` (policy demo, no model), `test-agent.sh` (pi + real model demo), `provider-maas.yaml`, `pi-run.sh`, and a guide in `pi/README.md`. Model URL and id are injected via `sandbox create --env` (`PI_BASE_URL`, `PI_MODEL`); pi expands `$VARS` only in `apiKey`, so `pi-run.sh` generates `models.json`. Provider `--config` keys were NOT injected as env vars in testing (0.1.12). Never put API keys in these files; keys go in via `openshell provider create` only.
 
 ## Conventions
 
-- Bash with `set -euo pipefail`. Keep it idempotent (`helm upgrade --install`, reuse existing namespace).
+- Definitions and general explanations live in `docs/`. Directory READMEs only say what their files are and how to use them, and link to `docs/` for the rest. Don't define the same term in two places.
+- Every directory has a `README.md` that explains each file in it (including itself). When you add, remove, or rename a file, update that directory's README.
+- Bash. Installer and build scripts use `set -euo pipefail` and are idempotent (`helm upgrade --install`, reuse the namespace). The runner entrypoint and test scripts use `set -uo pipefail` (no `-e`) on purpose, so every check runs and gets reported.
 - Keep the installer minimal: prefer deleting options over adding them. If you add an env var, document it in the README config table.
-- Pinned defaults (chart 0.1.12, agent-sandbox v0.5.4) were verified against a live cluster. Bump deliberately, and keep the chart version matching the `openshell` CLI version (brew) or `sandbox create` fails with protobuf errors.
+- Pinned defaults (chart 0.1.12, agent-sandbox v0.5.4) were verified against a live cluster. Bump deliberately. The gateway (`CHART_VERSION` in `install-openshell.sh`) and the runner's CLI (`OPENSHELL_VERSION` in `runner/Dockerfile`) must be the same version, or `sandbox create` fails with protobuf errors. `runner/run.sh` checks this and stops with a clear message.
 - Never run the script against a cluster without the user's explicit say-so. Check syntax with `bash -n install-openshell.sh` and `shellcheck` if available.
 
 ## Domain notes

@@ -1,0 +1,43 @@
+# The `openshell` command
+
+Everyday commands, how the command reaches the gateway, and lessons learned. For what the terms mean, see [CONCEPTS.md](CONCEPTS.md).
+
+## Everyday commands
+
+These are the ones used while building this repo:
+
+```bash
+openshell status                               # is the gateway reachable?
+openshell sandbox list
+openshell sandbox exec NAME -- <cmd>           # run a command in a running sandbox
+openshell logs NAME --since 10m --source sandbox
+openshell policy get NAME --full               # the effective policy
+openshell policy lint FILE                     # validate a policy file offline
+openshell provider list                        # names only, never the keys
+openshell sandbox delete NAME
+```
+
+A sandbox ends when its main command ends. To keep one alive for `exec`, create it with a long command, such as `-- sleep 600`.
+
+## Reaching the gateway
+
+The `openshell` command talks to a **gateway**, never to OpenShift itself. Which one depends on where you run it:
+
+| Where you run it | How it reaches the gateway |
+| --- | --- |
+| Inside the cluster (the Jobs) | `OPENSHELL_GATEWAY_ENDPOINT=http://openshell.openshell.svc.cluster.local:8080` |
+| On your own machine | Through a tunnel, for example `oc -n openshell port-forward svc/openshell 8080:8080`, with the gateway registered locally |
+
+`openshell gateway list` shows the registered gateways and which one is active. If your machine has more than one registered, check the active one before running commands, since the same command acts on whichever is selected.
+
+## Lessons learned
+
+- **The command and the gateway versions must match.** A newer command against an older gateway fails with protobuf decode errors on `sandbox create`.
+- **Sandbox names are limited to 19 characters.** Longer names are rejected with `name exceeds maximum length`. The test scripts use a short random suffix.
+- **The stock sandbox image has almost nothing in it** (only `sh`). Use an image with the tools the agent needs.
+- **Pi writes to `$HOME/.pi`.** The sandbox home (`/sandbox`) is read-only, so `pi/pi-run.sh` points `HOME` at `/tmp`.
+- **Filesystem policy changes need a new sandbox.** Add every directory the agent must read (for example `/opt`) to `read_only`.
+- **`sandbox upload` uses SSH**, so the runner image includes an `ssh` client.
+- **MaaS tokens are long JWTs and expire after a few hours.** Pasted into a macOS terminal prompt, a long token can be cut off at about 1,000 characters. `runner/set-api-key.sh` handles that and prints the length it received. A `401` from the model means the key expired.
+- **Changing the model host needs two edits:** the URL pi uses and the host in the provider profile. See [CONCEPTS.md](CONCEPTS.md#where-the-model-settings-live).
+- **Upgrading across some chart versions fails** with `updates to statefulset spec ... are forbidden`. The fix is a clean reinstall; see the root [README](../README.md#upgrading).

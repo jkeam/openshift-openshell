@@ -11,13 +11,13 @@ for _ in $(seq 1 20); do openshell status >/dev/null 2>&1 && { ok=0; break; }; s
 openshell status || true
 [[ $ok -eq 0 ]] || { echo "ERROR: cannot reach gateway" >&2; exit 1; }
 
-echo "==> Provider 'maas'"
-if [[ -n "${MAAS_API_KEY:-}" ]]; then
-  /opt/pi/provider-setup.sh || exit 1
-else
-  echo "MAAS_API_KEY not set; using the existing 'maas' provider in the gateway."
-fi
-unset MAAS_API_KEY
+# The CLI and the gateway must be the same version, or sandbox creation fails with protobuf errors.
+cli="$(openshell --version | awk '{print $NF}')"
+gateway="$(openshell status | awk '/Version:/{print $NF}')"
+[[ "$cli" == "$gateway" ]] || {
+  echo "ERROR: runner CLI is $cli but the gateway is $gateway. Set OPENSHELL_VERSION in runner/Dockerfile to match CHART_VERSION in install-openshell.sh, then rerun runner/build-image.sh." >&2
+  exit 1
+}
 
 rc=0
 echo; echo "################ policy test (no model) ################"

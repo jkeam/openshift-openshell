@@ -11,7 +11,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 POLICY="$HERE/policy.yaml"
 IMAGE=image-registry.openshift-image-registry.svc:5000/openshell/pi-agent:latest
-SANDBOX="pi-demo-$$"
+SANDBOX="pi-demo-$RANDOM"
 # Model settings, injected into the sandbox with --env (pi-run.sh builds models.json from them)
 PI_BASE_URL="${PI_BASE_URL:?PI_BASE_URL is not set (the OpenAI-compatible base URL of your model, e.g. http://host/llm/model/v1)}"
 PI_MODEL="${PI_MODEL:?PI_MODEL is not set (the model id)}"

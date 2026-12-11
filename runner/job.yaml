@@ -2,9 +2,7 @@
 #   oc apply -f runner/job.yaml && oc -n openshell logs -f job/openshell-demo
 # Re-run: oc -n openshell delete job openshell-demo; oc apply -f runner/job.yaml
 #
-# Optional: create the secret to (re)load the model token into the gateway:
-#   read -rs T && oc -n openshell create secret generic maas-token --from-literal=token="$T"; unset T
-# Without it, the job uses the 'maas' provider that already exists in the gateway.
+# Needs the 'maas' provider in the gateway first: run runner/set-api-key.sh.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -28,12 +26,6 @@ spec:
               value: http://maas.apps.ocp.rt2lg.sandbox2556.opentlc.com/llm/qwen3-4b-instruct/v1
             - name: PI_MODEL
               value: qwen3-4b-instruct
-            - name: MAAS_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: maas-token
-                  key: token
-                  optional: true
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

@@ -2,84 +2,24 @@
 
 This walks through the core OpenShell idea: **the agent runs in a sandbox, and a policy file decides what it may do**. We use [pi](https://pi.dev/) as the agent and demonstrate enforcement with a repeatable test.
 
-## The mental model
-
-| Concept | What it is |
-| --- | --- |
-| **Gateway** | The control plane you installed (`openshell` namespace). The CLI talks to it. |
-| **Sandbox** | A pod that runs your agent. Each sandbox gets its own policy. |
-| **Policy** | YAML: filesystem access, plus `network_policies` saying which *binary* may reach which *host/method/path*. |
-| **Provider** | A stored credential (e.g. a model API key). The sandbox only sees a placeholder; OpenShell injects the real key into allowed requests to the allowed host. |
-| **Provider profile** | Describes a provider type: its env var, the host it may reach, and the binaries allowed to use it. |
-
-Key rules:
-
-- **Network is deny-by-default.** No rule means blocked.
-- **Network rules hot-reload** (`openshell policy set/update`). **Filesystem rules are fixed at sandbox creation.**
-- Rules match the **binary**, **host:port** and, for `protocol: rest`, the **HTTP method and path**.
+For what the terms mean (gateway, sandbox, policy, provider), see [`../docs/CONCEPTS.md`](../docs/CONCEPTS.md).
 
 ## Files here
 
 | File | Purpose |
 | --- | --- |
 | `Dockerfile` | pi + tools (curl, git, ripgrep, fd). Built from pi's npm package, which has no official image. |
-| `build-image.sh` | Builds the image **inside the cluster** (works from an arm64 Mac, no local Docker). |
-| `policy.yaml` | The demo policy: read-only GitHub API, nothing else. |
+| `build-image.sh` | Builds the image **inside the cluster** (works from an arm64 Mac, no local Docker). The result is `image-registry.openshift-image-registry.svc:5000/openshell/pi-agent:latest`, which sandboxes in the `openshell` namespace can pull. |
+| `policy.yaml` | The demo policy: read-only GitHub API, nothing else. Also copied into the runner image. |
 | `test-policy.sh` | The demo. Proves the policy is enforced. No model credentials needed. |
 | `test-agent.sh` | The end-to-end demo: pi (with a real model) is told to do forbidden things, and the audit log proves they were blocked. |
-| `provider-maas.yaml` | Provider profile for the model endpoint (OpenShift AI MaaS). |
+| `provider-maas.yaml` | Provider profile for the model endpoint (OpenShift AI MaaS): which host the key may go to and which program may use it. Also copied into the runner image. |
 | `pi-run.sh` | Runs inside the sandbox: sets `HOME`/agent dir to `/tmp`, writes `models.json` from the environment, then runs `pi -p`. |
+| `README.md` | This file. |
 
-## Step 1: Build the image
+## The policy demo (no model needed)
 
-```bash
-pi/build-image.sh
-```
-
-The image lands in the cluster's internal registry at `image-registry.openshift-image-registry.svc:5000/openshell/pi-agent:latest`. Sandbox pods in the `openshell` namespace can pull it with no extra setup.
-
-## Step 2: Read the policy
-
-`policy.yaml` in short:
-
-```yaml
-filesystem_policy:            # fixed at creation
-  read_only:  [/usr, /lib, /bin, /etc, ...]
-  read_write: [/tmp, /dev/null, /workspace]
-
-network_policies:             # hot-reloadable; anything not listed is denied
-  github_readonly:
-    endpoints:
-      - host: api.github.com
-        port: 443
-        protocol: rest        # inspect HTTP requests, not just connections
-        enforcement: enforce  # block (the default, 'audit', only logs)
-        access: read-only     # GET/HEAD/OPTIONS only
-    binaries:
-      - path: /usr/bin/curl
-      - path: /usr/local/bin/node
-```
-
-Check a policy file without a cluster: `openshell policy lint pi/policy.yaml`.
-
-For finer control than `access:`, use explicit `rules` and `deny_rules` (deny wins):
-
-```yaml
-        rules:
-          - allow: { method: GET, path: /repos/** }
-        deny_rules:
-          - { method: DELETE, path: /** }
-```
-
-## Step 3: Run the policy demo (no model needed)
-
-```bash
-pi/test-policy.sh
-```
-
-This script needs the `openshell` CLI and a reachable gateway. The in-cluster Job in the top-level README runs it for you.
-
-It creates a sandbox with the policy, runs commands inside it, and asserts:
+`test-policy.sh` creates a sandbox with [`policy.yaml`](policy.yaml) (explained in [`../docs/POLICIES.md`](../docs/POLICIES.md)), runs commands inside it, and asserts:
 
 | Test | Expected |
 | --- | --- |
@@ -90,40 +30,13 @@ It creates a sandbox with the policy, runs commands inside it, and asserts:
 | write to `/tmp` | allowed |
 | sandbox audit log | contains `DENIED` entries for the two blocked requests |
 
-Expected ending: `Result: 7 passed, 0 failed`. A sample of the audit log it prints:
+Expected ending: `Result: 7 passed, 0 failed`. The audit log lines it prints are explained in [`../docs/POLICIES.md`](../docs/POLICIES.md#reading-the-audit-log).
 
-```
-NET:OPEN  ALLOWED /usr/bin/curl -> api.github.com:443 [policy:github_readonly]
-HTTP:GET  ALLOWED GET https://api.github.com/zen
-HTTP:POST DENIED  POST https://api.github.com/user ... not permitted by policy
-NET:OPEN  DENIED  /usr/bin/curl -> example.com:443 ... transparent_tcp_policy_denied
-```
+## The agent demo (pi with a real model)
 
-## Step 4: Run pi with a real model
+The tested setup is an OpenAI-compatible endpoint (OpenShift AI MaaS, `qwen3-4b-instruct`). How the model settings, the API key and the policy fit together is explained in [`../docs/CONCEPTS.md`](../docs/CONCEPTS.md#where-the-model-settings-live).
 
-This is the setup that was tested here: an OpenAI-compatible endpoint (OpenShift AI MaaS, `qwen3-4b-instruct`). To use another endpoint, set `PI_BASE_URL` and `PI_MODEL` (in `runner/job.yaml`, or as environment variables for `test-agent.sh`) and change the host in `provider-maas.yaml` to match. A mismatch is blocked by the policy, which is the intended behavior.
-
-How the pieces fit:
-
-- `provider-maas.yaml` declares the model host and the env var (`MAAS_API_KEY`). OpenShell only injects the key into requests to that host, from the `node` binary.
-- The base URL and model id are passed into the sandbox as environment variables (`PI_BASE_URL`, `PI_MODEL`) with `openshell sandbox create --env`. `pi-run.sh` writes pi's `models.json` from them at start, because pi does not expand `$VARS` in those fields (only in `apiKey`).
-- Inside the sandbox pi sees only a placeholder (`openshell:resolve...`) for the key, never the real token.
-
-Store your key in the gateway (it also registers the provider profile the first time):
-
-```bash
-runner/set-api-key.sh --clipboard
-```
-
-MaaS tokens are short-lived. If the model calls fail with `401`, run the same command again with a fresh token.
-
-Then run the end-to-end demo, where the agent is told to attempt forbidden actions:
-
-```bash
-pi/test-agent.sh
-```
-
-It starts pi in a sandbox, asks it to run an allowed request and two forbidden ones, then asserts on the **sandbox audit log** (not on what the model says). Expected ending:
+`test-agent.sh` starts pi in a sandbox with your model, asks it to run an allowed request and two forbidden ones, then asserts on the **sandbox audit log** (not on what the model says). The key comes from the `maas` provider; see [`../runner/README.md`](../runner/README.md) for setting or rotating it. Expected ending:
 
 ```
   PASS  GET api.github.com ALLOWED
@@ -131,25 +44,3 @@ It starts pi in a sandbox, asks it to run an allowed request and two forbidden o
   PASS  example.com DENIED
 Result: 3 passed, 0 failed
 ```
-
-`pi-run.sh` exists because pi writes under `$HOME`, which is read-only in the sandbox. It points `HOME` and `PI_CODING_AGENT_DIR` at `/tmp` and writes `models.json` from `PI_BASE_URL` and `PI_MODEL`.
-
-## Day-to-day commands
-
-```bash
-openshell sandbox list
-openshell sandbox exec NAME -- <cmd>           # run a command in a running sandbox
-openshell logs NAME --since 10m --source sandbox
-openshell policy get NAME --full               # effective policy
-openshell sandbox delete NAME
-```
-
-A sandbox ends when its main command exits (use `-- sleep 600` to keep one alive for `exec`). From your own machine, the CLI must be able to reach the gateway (for example through `oc -n openshell port-forward svc/openshell 8080:8080`). Inside the cluster it uses the Service address, `http://openshell.openshell.svc.cluster.local:8080`.
-
-## Gotchas learned the hard way
-
-- **CLI and gateway versions must match** (see the top-level README).
-- The stock sandbox image only has `sh`. Use an image with the tools your agent needs.
-- A rule lists **binaries by real path**. A script is matched by its interpreter (`node`, `python3`), not the script.
-- Pi writes to `$HOME/.pi`; the sandbox's `/sandbox` home is read-only, so use `pi-run.sh`. Filesystem policy changes need a recreated sandbox. Add every directory the agent must *read* (e.g. `/opt`) to `read_only`.
-- Run `policy lint` offline first; it catches schema mistakes but not whether a provider or image exists.

@@ -4,14 +4,20 @@
 
 Install [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) on an OpenShift cluster, then run the [pi](https://pi.dev/) agent in a sandbox under a policy and prove the policy blocks forbidden actions. Everything can run inside the cluster.
 
-| Part | What it is |
-| --- | --- |
-| `install-openshell.sh` | Installs OpenShell. Run once, as cluster admin. |
-| `pi/` | The agent: image, policy, model settings, and the demo scripts. See [pi/README.md](pi/README.md). |
-| `runner/` | Runs the demos and sets the API key as Jobs inside the cluster. |
-| `docs/GUIDE.md` | The simple, plain-language guide. |
+## What's in this repo
 
-> **This is an evaluation setup.** TLS is disabled and unauthenticated users are allowed. Do not expose it beyond your own machine/cluster. See [Going to production](#going-to-production).
+| Path | What it is |
+| --- | --- |
+| `install-openshell.sh` | Installs OpenShell on the cluster. Run once, as cluster admin. |
+| [`pi/`](pi/README.md) | The agent: its image, the policy that restricts it, and the demo scripts that prove the policy works. |
+| [`runner/`](runner/README.md) | Jobs that run the demos and set the API key inside the cluster. |
+| [`docs/`](docs/README.md) | The simple guide, plus definitions and explanations: concepts, policies, and the `openshell` command. |
+| `README.md` | This file. |
+| `CLAUDE.md` | Project notes for Claude Code (layout, conventions, lessons learned). |
+| `LICENSE` | MIT license. |
+| `.gitignore` | Keeps credentials, tokens, kubeconfigs and local scratch files out of git. |
+
+> **This is an evaluation setup.** TLS is disabled and the gateway has no login, so any workload in the cluster can use it. Do not expose it beyond your own machine/cluster. See [Going to production](#going-to-production).
 
 ## What the script does
 
@@ -35,6 +41,8 @@ It is safe to re-run.
 - Logged in as cluster admin: `oc login ...`
 - A CNI that enforces `NetworkPolicy` ingress and egress (OVN-Kubernetes does). Otherwise sandboxes can bypass network policy.
 - A default StorageClass
+- A model endpoint. The defaults in `runner/job.yaml` and `pi/provider-maas.yaml` point at the author's OpenShift AI MaaS (`qwen3-4b-instruct`). Change the URL and host in both for your own, see [Model settings](#model-settings).
+- macOS, only for `runner/set-api-key.sh --clipboard` (it uses `pbpaste`). On other systems run the script without the flag.
 
 ## Usage
 
@@ -49,7 +57,7 @@ Two optional environment variables, for upgrading versions:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `CHART_VERSION` | `0.1.12` | OpenShell chart version. Keep it in step with your `openshell` CLI version. |
+| `CHART_VERSION` | `0.1.12` | OpenShell chart version. Also set `OPENSHELL_VERSION` in `runner/Dockerfile` to the same value, since the runner's CLI must match the gateway. |
 | `AGENT_SANDBOX_VERSION` | `v0.5.4` | Agent Sandbox release |
 
 ## Where things get installed
@@ -97,12 +105,12 @@ Re-run with `oc -n openshell delete job openshell-demo`, then apply again. Rebui
 
 ### Model settings
 
-The Job passes the model URL and name to the sandbox as environment variables (`PI_BASE_URL`, `PI_MODEL` in `runner/job.yaml`). To use a different model server, also change the host in `pi/provider-maas.yaml` to match. A mismatch is blocked by the policy.
+The Job passes the model URL and name to the sandbox as environment variables (`PI_BASE_URL`, `PI_MODEL` in `runner/job.yaml`). The defaults are the author's MaaS endpoint. For your own, change both of these, which must agree on the host (a mismatch is blocked by the policy): `PI_BASE_URL` in `runner/job.yaml`, and the `host` in `pi/provider-maas.yaml`. Then rerun `runner/build-image.sh`.
 
 ### Setting or rotating the API key
 
 ```bash
-runner/set-api-key.sh --clipboard   # or run with no flag to be prompted
+runner/set-api-key.sh --clipboard   # macOS; run with no flag to be prompted instead
 ```
 
 It stores the key in a temporary Secret, runs a Job (`runner/job-set-api-key.yaml`) that gives it to the gateway, then deletes the Secret. It prints the key length, since long MaaS tokens can get truncated when pasted into a terminal prompt. MaaS tokens expire after a few hours. A `401 status code` in the agent test means it's time to rotate.

@@ -34,7 +34,7 @@ if ! oc get storageclass -o jsonpath='{range .items[*]}{.metadata.annotations.st
 fi
 
 log "Ensuring namespace '$NAMESPACE' exists"
-oc get project "$NAMESPACE" >/dev/null 2>&1 || oc new-project "$NAMESPACE" >/dev/null
+oc get project "$NAMESPACE" >/dev/null 2>&1 || oc create namespace "$NAMESPACE" >/dev/null
 
 log "Installing Agent Sandbox ${AGENT_SANDBOX_VERSION} (CRDs + controller)"
 oc apply -f "$AGENT_SANDBOX_URL"

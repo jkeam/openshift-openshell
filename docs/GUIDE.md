@@ -36,17 +36,7 @@ Read this first. The other READMEs have the details.
 
 Everything runs on the cluster.
 
-## The words
-
-| Word | Plain meaning |
-| --- | --- |
-| **Gateway** | The manager. One pod (`openshell-0`) in the `openshell` namespace. |
-| **Sandbox** | A pod where an agent runs. Created from an image, with a policy. |
-| **Image** | The packaged software inside a sandbox. Ours has pi in it. |
-| **Policy** | A YAML file: what the agent may read, write, and connect to. Anything not allowed is blocked. |
-| **Provider** | A stored secret (your model API key) the gateway keeps. |
-| **Provider profile** | Says which host a secret may be sent to. |
-| **Job** | A one-time task on OpenShift. Ours runs the demos. |
+The words used here (gateway, sandbox, policy, provider and so on) are defined in [CONCEPTS.md](CONCEPTS.md).
 
 ## The three things you actually do
 
@@ -81,10 +71,10 @@ oc apply -f runner/job.yaml
 | I want to... | Do this |
 | --- | --- |
 | Change what the agent may do | Edit `pi/policy.yaml`, then `runner/build-image.sh` and rerun the Job |
-| Use a new API key | Put it in the Secret, then rerun the Job (below) |
+| Use a new API key | Run `runner/set-api-key.sh --clipboard` (macOS), or without `--clipboard` to be prompted (below) |
 | Use a different model | Change `PI_MODEL` in `runner/job.yaml`, then reapply the Job. For a different model **server**, also change `PI_BASE_URL` there **and** the host in `pi/provider-maas.yaml` (then `runner/build-image.sh`). The host in both places must match, or the policy blocks it. |
 
-New API key (copy the token to your clipboard first):
+New API key (copy the token to your clipboard first; `--clipboard` needs macOS):
 
 ```bash
 runner/set-api-key.sh --clipboard
@@ -93,18 +83,6 @@ runner/set-api-key.sh --clipboard
 It stores the key in the gateway through a Job in the cluster, then deletes the temporary Secret. It prints `Got a key of N characters`. A MaaS token is about 1,300 or more, so a much smaller number means the paste was cut off. Without `--clipboard` it prompts for the key instead.
 
 MaaS tokens expire after a few hours, so expect to do this often. A `401 status code` in the agent test means the key has expired.
-
-## Where things live
-
-| Thing | Location |
-| --- | --- |
-| Installer | `install-openshell.sh` |
-| The policy (rules for the agent) | `pi/policy.yaml` |
-| Pi's model settings | `PI_BASE_URL` and `PI_MODEL` in `runner/job.yaml` |
-| Which host your key may go to | `pi/provider-maas.yaml` |
-| The Job that runs everything | `runner/job.yaml` |
-| Sets or rotates the API key | `runner/set-api-key.sh` |
-| Your API key | In the gateway, as the provider `maas`. Not in this repo. |
 
 ## When something goes wrong
 
@@ -118,5 +96,7 @@ MaaS tokens expire after a few hours, so expect to do this often. A `401 status 
 
 ## Going deeper
 
-- [../README.md](../README.md): installer options, verify, uninstall
-- [../pi/README.md](../pi/README.md): how the policy and the pi demo work in detail
+- [CONCEPTS.md](CONCEPTS.md): what the words mean and how the parts connect
+- [POLICIES.md](POLICIES.md): how the policy file works
+- [CLI.md](CLI.md): the `openshell` command and lessons learned
+- What each file is, directory by directory: [../README.md](../README.md), [../pi/README.md](../pi/README.md), [../runner/README.md](../runner/README.md)
