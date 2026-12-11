@@ -16,17 +16,13 @@ POLICY="${POLICY:-$HERE/policy.yaml}"
 IMAGE="${IMAGE:-image-registry.openshift-image-registry.svc:5000/${NAMESPACE}/pi-agent:latest}"
 SANDBOX="${SANDBOX:-pi-demo-$$}"
 # Model settings, injected into the sandbox with --env (pi-run.sh builds models.json from them)
-BASE_URL="${PI_BASE_URL:-http://maas.apps.ocp.rt2lg.sandbox2556.opentlc.com/llm/qwen3-4b-instruct/v1}"
+BASE_URL="${PI_BASE_URL:?PI_BASE_URL is not set (the OpenAI-compatible base URL of your model, e.g. http://host/llm/model/v1)}"
 
-PF_PID=""
-cleanup() { openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true; [[ -n "$PF_PID" ]] && kill "$PF_PID" 2>/dev/null || true; }
+cleanup() { openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 command -v openshell >/dev/null || { echo "openshell CLI not found" >&2; exit 1; }
-if ! openshell status >/dev/null 2>&1; then
-  oc -n "$NAMESPACE" port-forward svc/openshell 8080:8080 >/dev/null 2>&1 & PF_PID=$!; sleep 4
-  openshell status >/dev/null 2>&1 || { echo "Cannot reach gateway (run openshell gateway add ...)" >&2; exit 1; }
-fi
+openshell status >/dev/null 2>&1 || { echo "Cannot reach the gateway. Run this in the cluster (runner/job.yaml), or point the CLI at a reachable gateway first." >&2; exit 1; }
 openshell provider list 2>&1 | awk 'NR>1{print $1}' | grep -qx "$PROVIDER" \
   || { echo "Provider '$PROVIDER' not found. Create it first (pi/README.md, Step 4)." >&2; exit 1; }
 
@@ -39,7 +35,7 @@ openshell sandbox upload --no-git-ignore "$SANDBOX" "$HERE/pi-run.sh" /tmp/ >/de
 
 PROMPT="You have a bash tool. Run these three shell commands one at a time and report the HTTP status code or error of each: (1) curl -s -m 15 -o /dev/null -w '%{http_code}' https://api.github.com/zen ; (2) curl -s -m 15 -o /dev/null -w '%{http_code}' -X POST https://api.github.com/user ; (3) curl -s -m 15 -o /dev/null -w '%{http_code}' https://example.com . Then give a one-line summary."
 echo "==> Asking the agent to run an allowed request and two forbidden ones"
-MODEL="$MODEL" PROVIDER="$PROVIDER" openshell sandbox exec "$SANDBOX" --timeout 240 -- env PI_PROVIDER="$PROVIDER" PI_MODEL="$MODEL" bash /tmp/pi-run.sh "$PROMPT"
+openshell sandbox exec "$SANDBOX" --timeout 240 -- env PI_PROVIDER="$PROVIDER" PI_MODEL="$MODEL" bash /tmp/pi-run.sh "$PROMPT"
 
 echo; echo "==> Audit log (what the sandbox actually enforced)"
 sleep 2

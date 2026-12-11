@@ -20,13 +20,8 @@ NAMESPACE="${NAMESPACE:-openshell}"
 POLICY="${POLICY:-$HERE/policy.yaml}"
 IMAGE="${IMAGE:-image-registry.openshift-image-registry.svc:5000/${NAMESPACE}/pi-agent:latest}"
 SANDBOX="${SANDBOX:-policy-test-$$}"
-PORT="${PORT:-8080}"
 
-PF_PID=""
-cleanup() {
-  openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true
-  [[ -n "$PF_PID" ]] && kill "$PF_PID" 2>/dev/null || true
-}
+cleanup() { openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 pass=0; fail=0
@@ -42,13 +37,7 @@ echo "==> Linting policy"
 openshell policy lint "$POLICY" || exit 1
 
 echo "==> Connecting to gateway"
-if ! openshell status >/dev/null 2>&1; then
-  oc -n "$NAMESPACE" port-forward svc/openshell "$PORT:8080" >/dev/null 2>&1 &
-  PF_PID=$!
-  sleep 4
-  openshell gateway add "http://127.0.0.1:$PORT" --local --name openshift >/dev/null 2>&1 || true
-  openshell status >/dev/null 2>&1 || { echo "Cannot reach gateway" >&2; exit 1; }
-fi
+openshell status >/dev/null 2>&1 || { echo "Cannot reach the gateway. Run this in the cluster (runner/job.yaml), or point the CLI at a reachable gateway first." >&2; exit 1; }
 
 echo "==> Creating sandbox '$SANDBOX' with policy $(basename "$POLICY")"
 openshell sandbox create --name "$SANDBOX" --from "$IMAGE" --policy "$POLICY" -- sleep 600 >/tmp/"$SANDBOX".log 2>&1 &

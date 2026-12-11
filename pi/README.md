@@ -29,7 +29,6 @@ Key rules:
 | `test-agent.sh` | The end-to-end demo: pi (with a real model) is told to do forbidden things, and the audit log proves they were blocked. |
 | `provider-maas.yaml` | Provider profile for the model endpoint (OpenShift AI MaaS). |
 | `pi-run.sh` | Runs inside the sandbox: sets `HOME`/agent dir to `/tmp`, writes `models.json` from the environment, then runs `pi -p`. |
-| `provider-openrouter.yaml` | Alternative profile template (from the upstream tutorial, untested here). |
 
 ## Step 1: Build the image
 
