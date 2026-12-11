@@ -5,11 +5,9 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 NAMESPACE=openshell
-PI_VERSION="${PI_VERSION:-latest}"
 
 oc -n "$NAMESPACE" get bc/pi-agent >/dev/null 2>&1 \
   || oc -n "$NAMESPACE" new-build --name pi-agent --binary --strategy=docker
-oc -n "$NAMESPACE" start-build pi-agent --from-dir="$HERE" \
-  --build-arg "PI_VERSION=${PI_VERSION}" --follow
+oc -n "$NAMESPACE" start-build pi-agent --from-dir="$HERE" --follow
 echo
 echo "Image: image-registry.openshift-image-registry.svc:5000/${NAMESPACE}/pi-agent:latest"

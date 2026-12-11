@@ -1,0 +1,8 @@
+{
+  "name": "pi-agent-image",
+  "private": true,
+  "description": "Pins pi and everything it depends on for the sandbox image.",
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.9.1"
+  }
+}

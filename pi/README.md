@@ -8,7 +8,8 @@ For what the terms mean (gateway, sandbox, policy, provider), see [`../docs/CONC
 
 | File | Purpose |
 | --- | --- |
-| `Dockerfile` | pi + tools (curl, git, ripgrep, fd). Built from pi's npm package, which has no official image. |
+| `Dockerfile` | pi + tools (curl, git, ripgrep, fd). Built from pi's npm package, which has no official image. pi and its dependencies are pinned by `package.json` and `package-lock.json`. |
+| `package.json`, `package-lock.json` | Pin pi (1.9.1) and all of its dependencies (121 packages, with integrity hashes), installed in the image with `npm ci`. To upgrade, edit the version in `package.json`, run `npm install --package-lock-only --ignore-scripts` in this directory, rebuild with `build-image.sh`, and rerun the demo Job. |
 | `build-image.sh` | Builds the image **inside the cluster** (works from an arm64 Mac, no local Docker). The result is `image-registry.openshift-image-registry.svc:5000/openshell/pi-agent:latest`, which sandboxes in the `openshell` namespace can pull. |
 | `policy.yaml` | The demo policy: read-only GitHub API, nothing else. Also copied into the runner image. |
 | `test-policy.sh` | The demo. Proves the policy is enforced. No model credentials needed. |

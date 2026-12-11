@@ -2,14 +2,19 @@
 # Based on the upstream OpenShell tutorial, plus curl so policy tests can run without a model.
 FROM node:24-bookworm-slim
 
-ARG PI_VERSION=latest
-
 RUN apt-get update \
     && apt-get install -y --no-install-recommends bash ca-certificates curl fd-find git ripgrep \
     && ln -s /usr/bin/fdfind /usr/local/bin/fd \
     && rm -rf /var/lib/apt/lists/*
 
-RUN npm install -g --ignore-scripts "@earendil-works/pi-coding-agent@${PI_VERSION}"
+# pi and everything it depends on are pinned by package.json and package-lock.json. pi releases
+# about weekly, so upgrade deliberately: edit the version in package.json, run
+# `npm install --package-lock-only --ignore-scripts` in this directory, rebuild with
+# pi/build-image.sh, and rerun the demo Job.
+WORKDIR /opt/pi-agent
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts \
+    && ln -s /opt/pi-agent/node_modules/.bin/pi /usr/local/bin/pi
 
 RUN mkdir -p /workspace && chown node:node /workspace
 USER node
