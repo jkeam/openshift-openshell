@@ -42,14 +42,14 @@ A sandbox's actual network rules come from two places, combined:
  policy.yaml                      provider profile (provider-maas.yaml)
  (you write it)                   (attached with --provider)
  ───────────────                  ───────────────────────────────
- github_readonly rule      +      _provider_maas rule
+ allow_github_reads rule   +      _provider_maas rule
  allow GitHub reads               allow the model host
                   \                /
                    ▼              ▼
               the sandbox's effective policy
 ```
 
-`policy.yaml` has no rule for the model host. Attaching the provider adds one automatically, named `_provider_maas`, built from the profile's `endpoints` and `binaries`. In the audit log, each request is tagged with the rule that allowed it, for example `[policy:github_readonly]` or `[policy:_provider_maas]`.
+`policy.yaml` has no rule for the model host. Attaching the provider adds one automatically, named `_provider_maas`, built from the profile's `endpoints` and `binaries`. In the audit log, each request is tagged with the rule that allowed it, for example `[policy:allow_github_reads]` or `[policy:_provider_maas]`.
 
 ## How the API key travels
 

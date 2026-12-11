@@ -41,7 +41,7 @@ Landlock is the Linux feature that enforces the filesystem rules. With `best_eff
 
 ```yaml
 network_policies:
-  github_readonly:
+  allow_github_reads:
     endpoints:
       - host: api.github.com
         port: 443
@@ -53,7 +53,7 @@ network_policies:
       - path: /usr/local/bin/node
 ```
 
-`github_readonly` is a name you choose. A rule reads like a sentence: **these programs may connect to this host, on these terms.**
+`allow_github_reads` is a name you choose. Name a rule for what it **allows**: a name like `github_readonly` sounds like a restriction, which makes `--remove-rule github_readonly` read as "lift the restriction" when it actually removes access. A rule reads like a sentence: **these programs may connect to this host, on these terms.**
 
 | Field | Meaning |
 | --- | --- |
@@ -88,7 +88,7 @@ Instead of `access:`, you can list explicit `rules` and `deny_rules`. Deny rules
 The Jobs create a fresh sandbox every run, so editing the file and rebuilding the runner image (`runner/build-image.sh`) is enough. To change network rules on a sandbox that's already running:
 
 ```bash
-openshell policy update NAME --remove-rule github_readonly --wait   # drop one rule
+openshell policy update NAME --remove-rule allow_github_reads --wait   # drop one rule
 openshell policy set NAME --policy pi/policy.yaml --wait            # or replace the whole policy
 ```
 
@@ -103,7 +103,7 @@ Validate a file without a cluster: `openshell policy lint pi/policy.yaml`. It ca
 Each decision shows which rule allowed it, or `DENIED`:
 
 ```
-NET:OPEN  ALLOWED /usr/bin/curl -> api.github.com:443 [policy:github_readonly]
+NET:OPEN  ALLOWED /usr/bin/curl -> api.github.com:443 [policy:allow_github_reads]
 HTTP:GET  ALLOWED GET https://api.github.com/zen
 HTTP:POST DENIED  POST https://api.github.com/user ... not permitted by policy
 NET:OPEN  DENIED  /usr/bin/curl -> example.com:443 ... transparent_tcp_policy_denied

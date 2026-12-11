@@ -42,7 +42,7 @@ Pi runs `curl`, GitHub's read-only API is allowed by `pi/policy.yaml`, and pi sh
 **Terminal 2. Apply a network policy to the running sandbox (step 3):**
 
 ```bash
-oc -n openshell exec toolbox -- openshell policy update demo --remove-rule github_readonly --wait
+oc -n openshell exec toolbox -- openshell policy update demo --remove-rule allow_github_reads --wait
 ```
 
 ```
@@ -66,7 +66,7 @@ The request is now blocked, and pi says it can't reach `api.github.com`. Its wor
 oc -n openshell exec toolbox -- openshell logs demo --since 5m --source sandbox | grep api.github.com
 ```
 
-You'll see the earlier request as `ALLOWED ... [policy:github_readonly]` and the later one as `DENIED ... api.github.com`.
+You'll see the earlier request as `ALLOWED ... [policy:allow_github_reads]` and the later one as `DENIED ... api.github.com`.
 
 ## Do it again
 
