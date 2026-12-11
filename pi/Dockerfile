@@ -17,7 +17,3 @@ WORKDIR /workspace
 
 # /tmp is one of the few writable paths in a sandbox
 ENV PI_CODING_AGENT_DIR=/tmp/pi-agent
-
-# Custom model endpoint config. Copy into the writable agent dir at start:
-#   cp /opt/pi/models.json /tmp/pi-agent/
-COPY --chown=node:node models.json /opt/pi/models.json

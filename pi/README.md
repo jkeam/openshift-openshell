@@ -28,7 +28,6 @@ Key rules:
 | `test-policy.sh` | The demo. Proves the policy is enforced. No model credentials needed. |
 | `test-agent.sh` | The end-to-end demo: pi (with a real model) is told to do forbidden things, and the audit log proves they were blocked. |
 | `provider-maas.yaml` | Provider profile for the model endpoint (OpenShift AI MaaS). |
-| `models.json` | Fallback pi model config baked into the image. Normally `pi-run.sh` writes it from `PI_BASE_URL` and `PI_MODEL`. |
 | `pi-run.sh` | Runs inside the sandbox: sets `HOME`/agent dir to `/tmp`, writes `models.json` from the environment, then runs `pi -p`. |
 | `provider-openrouter.yaml` | Alternative profile template (from the upstream tutorial, untested here). |
 
@@ -108,7 +107,7 @@ This is the setup that was tested here: an OpenAI-compatible endpoint (OpenShift
 How the pieces fit:
 
 - `provider-maas.yaml` declares the model host and the env var (`MAAS_API_KEY`). OpenShell only injects the key into requests to that host, from the `node` binary.
-- The base URL and model id are passed into the sandbox as environment variables (`PI_BASE_URL`, `PI_MODEL`) with `openshell sandbox create --env`. `pi-run.sh` writes pi's `models.json` from them at start, because pi does not expand `$VARS` in those fields (only in `apiKey`). `models.json` in the image is just a fallback.
+- The base URL and model id are passed into the sandbox as environment variables (`PI_BASE_URL`, `PI_MODEL`) with `openshell sandbox create --env`. `pi-run.sh` writes pi's `models.json` from them at start, because pi does not expand `$VARS` in those fields (only in `apiKey`).
 - Inside the sandbox pi sees only a placeholder (`openshell:resolve...`) for the key, never the real token.
 
 Store your key in the gateway (it also registers the provider profile the first time):
@@ -144,7 +143,7 @@ openshell sandbox connect pi       # then: bash /tmp/pi-run.sh "your prompt"
 openshell logs pi --tail --source sandbox   # in another terminal
 ```
 
-`pi-run.sh` exists because pi writes under `$HOME`, which is read-only in the sandbox. It points `HOME` and `PI_CODING_AGENT_DIR` at `/tmp` and writes `models.json` from `PI_BASE_URL` and `PI_MODEL` (falling back to the copy in the image).
+`pi-run.sh` exists because pi writes under `$HOME`, which is read-only in the sandbox. It points `HOME` and `PI_CODING_AGENT_DIR` at `/tmp` and writes `models.json` from `PI_BASE_URL` and `PI_MODEL`.
 
 ## Day-to-day commands
 

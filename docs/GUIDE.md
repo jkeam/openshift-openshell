@@ -100,7 +100,7 @@ MaaS tokens expire after a few hours, so expect to do this often. A `401 status 
 | --- | --- |
 | Installer | `install-openshell.sh` |
 | The policy (rules for the agent) | `pi/policy.yaml` |
-| Pi's model settings | `pi/models.json` |
+| Pi's model settings | `PI_BASE_URL` and `PI_MODEL` in `runner/job.yaml` |
 | Which host your key may go to | `pi/provider-maas.yaml` |
 | The Job that runs everything | `runner/job.yaml` |
 | Sets or rotates the API key | `runner/set-api-key.sh` |
