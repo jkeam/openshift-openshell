@@ -16,10 +16,9 @@
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-NAMESPACE="${NAMESPACE:-openshell}"
-POLICY="${POLICY:-$HERE/policy.yaml}"
-IMAGE="${IMAGE:-image-registry.openshift-image-registry.svc:5000/${NAMESPACE}/pi-agent:latest}"
-SANDBOX="${SANDBOX:-policy-test-$$}"
+POLICY="$HERE/policy.yaml"
+IMAGE=image-registry.openshift-image-registry.svc:5000/openshell/pi-agent:latest
+SANDBOX="policy-test-$$"
 
 cleanup() { openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true; }
 trap cleanup EXIT

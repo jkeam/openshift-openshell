@@ -11,13 +11,6 @@ for _ in $(seq 1 20); do openshell status >/dev/null 2>&1 && { ok=0; break; }; s
 openshell status || true
 [[ $ok -eq 0 ]] || { echo "ERROR: cannot reach gateway" >&2; exit 1; }
 
-echo "==> Provider profile"
-if openshell profile list 2>&1 | awk 'NR>1{print $1}' | grep -qx maas; then
-  echo "profile 'maas' already registered, leaving it as is."
-else
-  openshell profile import -f /opt/pi/provider-maas.yaml || { echo "ERROR: profile import failed" >&2; exit 1; }
-fi
-
 echo "==> Provider 'maas'"
 if [[ -n "${MAAS_API_KEY:-}" ]]; then
   /opt/pi/provider-setup.sh || exit 1

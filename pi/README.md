@@ -132,16 +132,6 @@ It starts pi in a sandbox, asks it to run an allowed request and two forbidden o
 Result: 3 passed, 0 failed
 ```
 
-For an interactive session instead:
-
-```bash
-openshell sandbox create --name pi --provider maas --policy pi/policy.yaml \
-  --from image-registry.openshift-image-registry.svc:5000/openshell/pi-agent:latest -- sleep 3600
-openshell sandbox upload pi pi/pi-run.sh /tmp/
-openshell sandbox connect pi       # then: bash /tmp/pi-run.sh "your prompt"
-openshell logs pi --tail --source sandbox   # in another terminal
-```
-
 `pi-run.sh` exists because pi writes under `$HOME`, which is read-only in the sandbox. It points `HOME` and `PI_CODING_AGENT_DIR` at `/tmp` and writes `models.json` from `PI_BASE_URL` and `PI_MODEL`.
 
 ## Day-to-day commands
@@ -149,11 +139,8 @@ openshell logs pi --tail --source sandbox   # in another terminal
 ```bash
 openshell sandbox list
 openshell sandbox exec NAME -- <cmd>           # run a command in a running sandbox
-openshell sandbox connect NAME                 # interactive shell
 openshell logs NAME --since 10m --source sandbox
 openshell policy get NAME --full               # effective policy
-openshell policy get NAME --base > p.yaml      # edit it, then:
-openshell policy set NAME --policy p.yaml --wait   # hot-reload network rules
 openshell sandbox delete NAME
 ```
 

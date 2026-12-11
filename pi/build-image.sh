@@ -4,7 +4,7 @@
 # local Docker/Podman is needed. Safe to re-run.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-NAMESPACE="${NAMESPACE:-openshell}"
+NAMESPACE=openshell
 PI_VERSION="${PI_VERSION:-latest}"
 
 oc -n "$NAMESPACE" get bc/pi-agent >/dev/null 2>&1 \

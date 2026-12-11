@@ -1,6 +1,5 @@
 # Sets (or rotates) the model API key in the gateway, from inside the cluster.
 # Normally run via runner/set-api-key.sh, which creates the Secret for you.
-# The helper rewrites 'maas-token' and the PROVIDER_NAME value below if you override them.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -19,8 +18,6 @@ spec:
           env:
             - name: OPENSHELL_GATEWAY_ENDPOINT
               value: http://openshell.openshell.svc.cluster.local:8080
-            - name: PROVIDER_NAME
-              value: "maas"
             - name: MAAS_API_KEY
               valueFrom:
                 secretKeyRef:
