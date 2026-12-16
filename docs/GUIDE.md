@@ -48,6 +48,8 @@ oc login ...                 # as cluster admin
 oc -n openshell get pods     # openshell-0 should be 1/1 Running
 ```
 
+> **Shared cluster (such as OpenShift AI) where the Agent Sandbox operator is already installed?** Skip `./install-openshell.sh`: it changes cluster-wide components. Use the scripts in [`shared-cluster/`](../shared-cluster/README.md) instead; see [SHARED-CLUSTER.md](SHARED-CLUSTER.md).
+
 ### 2. Run the demo
 
 ```bash

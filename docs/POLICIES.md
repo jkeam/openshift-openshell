@@ -96,7 +96,7 @@ openshell policy set NAME --policy pi/policy.yaml --wait            # or replace
 
 ## Checking a policy
 
-Validate a file without a cluster: `openshell policy lint pi/policy.yaml`. It catches schema mistakes. It does **not** check that a provider or image exists.
+Validate a file without a cluster: `openshell policy lint pi/policy.yaml` (0.1.x CLIs; 0.0.x has no `lint`). It catches schema mistakes. It does **not** check that a provider or image exists.
 
 ## Reading the audit log
 
@@ -137,7 +137,7 @@ Every sandbox runs under a policy, even if you don't give it one. When several a
 ### Base and effective policy
 
 - The policy chosen above is the **base** policy.
-- **Attached providers add network rules** to it. For us that's the `_provider_maas` rule.
+- **Attached providers add network rules** to it on 0.1.x gateways. For us that's the `_provider_maas` rule. 0.0.x gateways don't (see [CLI.md](CLI.md)), so there the model host is added with `policy update`, as the rule `model`.
 - The **effective** policy is the base plus those provider rules. It's what the sandbox actually enforces.
 
 When you edit a policy, start from the base so you don't copy provider-owned rules into your file. To see them:

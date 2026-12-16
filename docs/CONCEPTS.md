@@ -78,7 +78,7 @@ A sandbox's actual network rules come from two places, combined:
               the sandbox's effective policy
 ```
 
-`policy.yaml` has no rule for the model host. Attaching the provider adds one automatically, named `_provider_maas`, built from the profile's `endpoints` and `binaries`. In the audit log, each request is tagged with the rule that allowed it, for example `[policy:allow_github_reads]` or `[policy:_provider_maas]`.
+`policy.yaml` has no rule for the model host. On 0.1.x gateways, attaching the provider adds one automatically, named `_provider_maas`, built from the profile's `endpoints` and `binaries`. **0.0.x gateways don't** (tested on 0.0.116): the profile still limits where the key may be sent, but the sandbox's network policy has no rule for the model host and the proxy blocks it, so `pi/allow-model.sh` adds the rule (named `model`). See [CLI.md](CLI.md). In the audit log, each request is tagged with the rule that allowed it, for example `[policy:allow_github_reads]` or `[policy:_provider_maas]`.
 
 ## How the API key travels
 

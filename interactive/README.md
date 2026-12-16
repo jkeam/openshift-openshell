@@ -17,16 +17,45 @@ Try the policy by hand, in one live session:
 
 ## Before you start
 
-The install, both image builds and the API key from the [root README](../README.md#run-the-demo-inside-the-cluster) must be done. If you changed `PI_BASE_URL` or `PI_MODEL` in `runner/job.yaml`, change them in `toolbox.yaml` too. For another namespace or model, use `shared-cluster/demo.sh interactive` (see [`../docs/SHARED-CLUSTER.md`](../docs/SHARED-CLUSTER.md)), and replace `-n openshell` with your namespace in the commands below.
+You need a running gateway, both images and the API key. Pick the path that matches how you installed OpenShell, and set `NAMESPACE` in **every terminal** you use below.
+
+**A. You ran `install-openshell.sh`** (the [root README](../README.md#run-the-demo-inside-the-cluster)): the install, both image builds and `runner/set-api-key.sh` are done.
+
+```bash
+export NAMESPACE=openshell
+```
+
+If you changed `PI_BASE_URL` or `PI_MODEL` in `runner/job.yaml`, change them in `toolbox.yaml` too.
+
+**B. A shared cluster** (such as OpenShift AI, [guide](../docs/SHARED-CLUSTER.md)): the gateway, images and key come from the `shared-cluster/` scripts. If you haven't done them:
+
+```bash
+export NAMESPACE=openshell-demo                      # or your own
+export PI_BASE_URL=https://<model host>/<path>/v1    # your model's OpenAI-compatible URL
+export PI_MODEL=<model id>
+shared-cluster/install.sh
+shared-cluster/demo.sh build
+shared-cluster/demo.sh key --clipboard               # copy the API key first; omit --clipboard to be prompted
+```
+
+In path B, keep `NAMESPACE`, `PI_BASE_URL` and `PI_MODEL` exported in the terminal where you start pi.
 
 ## Walkthrough
 
 **Terminal 1. Start the toolbox and open pi (step 1):**
 
+Path A:
+
 ```bash
 oc apply -f interactive/toolbox.yaml
-oc -n openshell wait --for=condition=ready pod/toolbox
-oc -n openshell exec -it toolbox -- /opt/pi/start-sandbox.sh
+oc -n $NAMESPACE wait --for=condition=ready pod/toolbox
+oc -n $NAMESPACE exec -it toolbox -- /opt/pi/start-sandbox.sh
+```
+
+Path B (does the same three steps, in your namespace and with your model):
+
+```bash
+shared-cluster/demo.sh interactive
 ```
 
 After a short wait, pi's interface opens inside the sandbox.
@@ -43,8 +72,10 @@ Pi runs `curl`, GitHub's read-only API is allowed by `pi/policy.yaml`, and pi sh
 
 **Terminal 2. Apply a network policy to the running sandbox (step 3):**
 
+Set `NAMESPACE` in this terminal too (`export NAMESPACE=...`, as above).
+
 ```bash
-oc -n openshell exec toolbox -- openshell policy update demo --remove-rule allow_github_reads --wait
+oc -n $NAMESPACE exec toolbox -- openshell policy update demo --remove-rule allow_github_reads --wait
 ```
 
 ```
@@ -67,7 +98,7 @@ You should see a `$ curl -s https://api.github.com/zen` line again, but this tim
 **Terminal 2. See why, in the sandbox's own log:**
 
 ```bash
-oc -n openshell exec toolbox -- openshell logs demo --since 5m --source sandbox | grep api.github.com
+oc -n $NAMESPACE exec toolbox -- openshell logs demo --since 5m --source sandbox | grep api.github.com
 ```
 
 You'll see the earlier request as `ALLOWED ... [policy:allow_github_reads]` and the later one as `DENIED ... api.github.com`.
@@ -77,8 +108,8 @@ You'll see the earlier request as `ALLOWED ... [policy:allow_github_reads]` and 
 Put the original policy back on the same sandbox (pi keeps running):
 
 ```bash
-oc -n openshell exec toolbox -- openshell policy set demo --policy /opt/pi/policy.yaml --wait
-oc -n openshell exec toolbox -- /opt/pi/allow-model.sh demo
+oc -n $NAMESPACE exec toolbox -- openshell policy set demo --policy /opt/pi/policy.yaml --wait
+oc -n $NAMESPACE exec toolbox -- /opt/pi/allow-model.sh demo
 ```
 
 The second command puts back the rule that lets pi reach its model. On gateways 0.0.x, `policy set` removes it (see [`../docs/CLI.md`](../docs/CLI.md)); elsewhere it does nothing.
@@ -86,21 +117,23 @@ The second command puts back the rule that lets pi reach its model. On gateways 
 Or start over with a fresh sandbox, which resets the policy too:
 
 ```bash
-oc -n openshell exec -it toolbox -- /opt/pi/start-sandbox.sh
+oc -n $NAMESPACE exec -it toolbox -- /opt/pi/start-sandbox.sh
 ```
 
 Exiting pi leaves the sandbox running. To get back into pi without recreating it:
 
 ```bash
-oc -n openshell exec -it toolbox -- openshell sandbox exec --tty demo -- bash /tmp/pi-run.sh
+oc -n $NAMESPACE exec -it toolbox -- openshell sandbox exec --tty demo -- bash /tmp/pi-run.sh
 ```
 
 ## Clean up
 
 ```bash
-oc -n openshell exec toolbox -- openshell sandbox delete demo
-oc -n openshell delete pod toolbox
+oc -n $NAMESPACE exec toolbox -- openshell sandbox delete demo
+oc -n $NAMESPACE delete pod toolbox
 ```
+
+On a shared cluster, `shared-cluster/cleanup.sh` then removes the gateway, images and namespace.
 
 ## Why a toolbox, and not `oc exec` into the sandbox pod
 
@@ -108,7 +141,7 @@ The sandbox is a pod too (named `default--demo`), so you could `oc exec` straigh
 
 ## What was tested
 
-I drove this exact flow through a pseudo-terminal: `oc exec -it` into the toolbox, interactive pi, the prompt, `policy update` from a second `oc exec`, and the prompt again. The audit log showed the zen request `ALLOWED` before the update and `DENIED` after it. A person typing at a real terminal wasn't part of the test. Pi's wording differs from run to run, but the audit log is the proof.
+I drove this exact flow through a pseudo-terminal: `oc exec -it` into the toolbox, interactive pi, the prompt, `policy update` from a second `oc exec`, and the prompt again. The audit log showed the zen request `ALLOWED` before the update and `DENIED` after it. The same flow, started with `shared-cluster/demo.sh interactive`, also ran on a shared cluster with a 0.0.116 gateway: pi answered through its model, and `policy set` followed by `allow-model.sh` restored it. A person typing at a real terminal wasn't part of either test. Pi's wording differs from run to run, but the audit log is the proof.
 
 ## Notes
 

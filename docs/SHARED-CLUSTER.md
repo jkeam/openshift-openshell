@@ -139,7 +139,7 @@ oc -n $NS wait --for=condition=ready pod/toolbox
 oc -n $NS exec -it toolbox -- /opt/pi/start-sandbox.sh
 ```
 
-In [`../interactive/README.md`](../interactive/README.md), use `-n $NS` wherever it says `-n openshell`.
+Then follow the walkthrough in [`../interactive/README.md`](../interactive/README.md), which uses `$NAMESPACE` (set it to `$NS`).
 
 ## Finding your model's URL
 
