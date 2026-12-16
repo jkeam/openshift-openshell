@@ -4,10 +4,10 @@
 # local Docker/Podman is needed. Safe to re-run.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-NAMESPACE=openshell
+NAMESPACE="${NAMESPACE:-openshell}"   # override to build in another namespace
 
 oc -n "$NAMESPACE" get bc/pi-agent >/dev/null 2>&1 \
   || oc -n "$NAMESPACE" new-build --name pi-agent --binary --strategy=docker
-oc -n "$NAMESPACE" start-build pi-agent --from-dir="$HERE" --follow
+oc -n "$NAMESPACE" start-build pi-agent --from-dir="$HERE" --follow --wait
 echo
 echo "Image: image-registry.openshift-image-registry.svc:5000/${NAMESPACE}/pi-agent:latest"

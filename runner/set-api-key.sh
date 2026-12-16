@@ -8,7 +8,7 @@
 # the Secret (the gateway keeps its own copy).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-NAMESPACE=openshell
+NAMESPACE="${NAMESPACE:-openshell}"   # export NAMESPACE (and MAAS_HOST, MAAS_PORT, OPENSHELL_GATEWAY_ENDPOINT) to target an existing OpenShell install; see runner/README.md
 SECRET_NAME=maas-token
 JOB=openshell-set-api-key
 
@@ -42,7 +42,11 @@ unset KEY
 trap 'oc -n "$NAMESPACE" delete secret "$SECRET_NAME" --ignore-not-found >/dev/null' EXIT
 
 oc -n "$NAMESPACE" delete job "$JOB" --ignore-not-found >/dev/null
-oc apply -f "$HERE/job-set-api-key.yaml" >/dev/null
+ENVS=()
+[[ -n "${MAAS_HOST:-}" ]] && ENVS+=("MAAS_HOST=$MAAS_HOST")
+[[ -n "${MAAS_PORT:-}" ]] && ENVS+=("MAAS_PORT=$MAAS_PORT")
+[[ -n "${OPENSHELL_GATEWAY_ENDPOINT:-}" ]] && ENVS+=("OPENSHELL_GATEWAY_ENDPOINT=$OPENSHELL_GATEWAY_ENDPOINT")
+"$HERE/apply.sh" "$HERE/job-set-api-key.yaml" ${ENVS[@]+"${ENVS[@]}"} >/dev/null
 
 echo "==> Waiting for the Job"
 for _ in $(seq 1 60); do

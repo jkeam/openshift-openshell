@@ -1,9 +1,10 @@
 # Pi coding agent image for OpenShell sandboxes.
-# Based on the upstream OpenShell tutorial, plus curl so policy tests can run without a model.
+# Based on the upstream OpenShell tutorial, plus curl so policy tests can run without a model, and
+# iproute2 (the `ip` command), which newer sandbox supervisors (0.0.x gateways) need for network isolation.
 FROM node:24-bookworm-slim
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends bash ca-certificates curl fd-find git ripgrep \
+    && apt-get install -y --no-install-recommends bash ca-certificates curl fd-find git iproute2 ripgrep \
     && ln -s /usr/bin/fdfind /usr/local/bin/fd \
     && rm -rf /var/lib/apt/lists/*
 

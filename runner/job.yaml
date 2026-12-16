@@ -18,6 +18,8 @@ spec:
         - name: runner
           image: image-registry.openshift-image-registry.svc:5000/openshell/openshell-runner:latest
           env:
+            - name: PI_IMAGE
+              value: image-registry.openshift-image-registry.svc:5000/openshell/pi-agent:latest
             - name: OPENSHELL_GATEWAY_ENDPOINT
               value: http://openshell.openshell.svc.cluster.local:8080
             # Model settings handed to the pi sandbox (pi/pi-run.sh builds models.json from these).

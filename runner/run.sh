@@ -14,10 +14,12 @@ openshell status || true
 # The CLI and the gateway must be the same version, or sandbox creation fails with protobuf errors.
 cli="$(openshell --version | awk '{print $NF}')"
 gateway="$(openshell status | awk '/Version:/{print $NF}')"
-[[ "$cli" == "$gateway" ]] || {
-  echo "ERROR: runner CLI is $cli but the gateway is $gateway. Set OPENSHELL_VERSION in runner/Dockerfile to match CHART_VERSION in install-openshell.sh, then rerun runner/build-image.sh." >&2
+if [[ -z "$gateway" ]]; then
+  echo "WARNING: could not read the gateway version from 'openshell status'; skipping the version check." >&2
+elif [[ "$cli" != "$gateway" ]]; then
+  echo "ERROR: runner CLI is $cli but the gateway is $gateway. Rebuild the image with OPENSHELL_VERSION set to the gateway's version (see runner/README.md)." >&2
   exit 1
-}
+fi
 
 rc=0
 echo; echo "################ policy test (no model) ################"

@@ -11,12 +11,15 @@ Install [NVIDIA OpenShell](https://github.com/NVIDIA/OpenShell) on an OpenShift 
 | `install-openshell.sh` | Installs OpenShell on the cluster. Run once, as cluster admin. |
 | [`pi/`](pi/README.md) | The agent: its image, the policy that restricts it, and the demo scripts that prove the policy works. |
 | [`runner/`](runner/README.md) | Jobs that run the demos and set the API key inside the cluster. |
+| [`shared-cluster/`](shared-cluster/README.md) | Scripts for a cluster you share with others (such as OpenShift AI): install a gateway in one namespace, run the demo, and clean up, without touching cluster-wide components. Start with [`docs/SHARED-CLUSTER.md`](docs/SHARED-CLUSTER.md). |
 | [`interactive/`](interactive/README.md) | A hands-on version: open interactive pi, apply a policy to the running sandbox, and watch the same prompt fail. |
 | [`docs/`](docs/README.md) | The simple guide, plus definitions and explanations: concepts, policies, and the `openshell` command. |
 | `README.md` | This file. |
 | `CLAUDE.md` | Project notes for Claude Code (layout, conventions, lessons learned). |
 | `LICENSE` | MIT license. |
 | `.gitignore` | Keeps credentials, tokens, kubeconfigs and local scratch files out of git. |
+
+> **Using a shared cluster, such as OpenShift AI, where the Agent Sandbox operator is already installed?** Don't run `install-openshell.sh` (it changes cluster-wide components). Use [`shared-cluster/`](shared-cluster/README.md) instead.
 
 > **This is an evaluation setup.** TLS is disabled and the gateway has no login, so any workload in the cluster can use it. Do not expose it beyond your own machine/cluster. See [Going to production](#going-to-production).
 
@@ -58,7 +61,7 @@ Two optional environment variables, for upgrading versions:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `CHART_VERSION` | `0.1.12` | OpenShell chart version. Also set `OPENSHELL_VERSION` in `runner/Dockerfile` to the same value, since the runner's CLI must match the gateway. |
+| `CHART_VERSION` | `0.1.12` | OpenShell chart version. The runner image's CLI must match the gateway, so also build it with `OPENSHELL_VERSION` set to the same value (see `runner/README.md`). |
 | `AGENT_SANDBOX_VERSION` | `v0.5.4` | Agent Sandbox release |
 
 ## Where things get installed

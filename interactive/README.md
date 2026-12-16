@@ -17,7 +17,7 @@ Try the policy by hand, in one live session:
 
 ## Before you start
 
-The install, both image builds and the API key from the [root README](../README.md#run-the-demo-inside-the-cluster) must be done. If you changed `PI_BASE_URL` or `PI_MODEL` in `runner/job.yaml`, change them in `toolbox.yaml` too.
+The install, both image builds and the API key from the [root README](../README.md#run-the-demo-inside-the-cluster) must be done. If you changed `PI_BASE_URL` or `PI_MODEL` in `runner/job.yaml`, change them in `toolbox.yaml` too. For another namespace or model, use `shared-cluster/demo.sh interactive` (see [`../docs/SHARED-CLUSTER.md`](../docs/SHARED-CLUSTER.md)), and replace `-n openshell` with your namespace in the commands below.
 
 ## Walkthrough
 
@@ -78,7 +78,10 @@ Put the original policy back on the same sandbox (pi keeps running):
 
 ```bash
 oc -n openshell exec toolbox -- openshell policy set demo --policy /opt/pi/policy.yaml --wait
+oc -n openshell exec toolbox -- /opt/pi/allow-model.sh demo
 ```
+
+The second command puts back the rule that lets pi reach its model. On gateways 0.0.x, `policy set` removes it (see [`../docs/CLI.md`](../docs/CLI.md)); elsewhere it does nothing.
 
 Or start over with a fresh sandbox, which resets the policy too:
 
