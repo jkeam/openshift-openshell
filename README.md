@@ -30,43 +30,54 @@ Optional env vars: `CHART_VERSION` (default `0.1.12`) and `AGENT_SANDBOX_VERSION
 
 ## 2. Configure
 
+All settings live in a `.env` file at the repo root. It is gitignored, so it won't be committed. Create it from the template and fill it in:
+
 ```bash
-cp .env.example .env     # then edit it; .env is gitignored
+cp .env.example .env
+```
+
+A filled-in `.env` looks like this (one `KEY=value` per line, no quotes needed, no trailing comments):
+
+```
+NAMESPACE=openshell
+PI_BASE_URL=https://maas.apps.example.com/external-models/my-model/v1
+PI_MODEL=my-model
+MAAS_API_KEY=your-api-key
 ```
 
 | Setting | Needed by | What it is |
 | --- | --- | --- |
 | `PI_BASE_URL` | `run`, `interactive` | Your model's OpenAI-compatible base URL, the part before `/chat/completions`. On OpenShift AI with MaaS, `oc get maasmodelref -A` shows the endpoint host; the URL is `https://<endpoint host>/<namespace>/<model>/v1`. |
 | `PI_MODEL` | `run`, `interactive` | The model id. |
-| `MAAS_API_KEY` | `key`, `all` | Optional. Your model API key; if unset, `key` reads your clipboard (`--clipboard`, macOS) or prompts. MaaS tokens expire after a few hours, so update it when you get a `401`. |
+| `MAAS_API_KEY` | `key`, `all` | Your model API key. If you leave it out, `key` prompts you for it. MaaS tokens expire after a few hours, so update it when you get a `401`. |
 | `NAMESPACE` | all | Where the gateway and everything else live. Default `openshell`. |
 | `GATEWAY_VERSION` | `build`, `shared-install` | The gateway's version. The runner's CLI is built to match it (a mismatch fails with protobuf errors, and the demo says so). Default `0.1.12`; `0.0.116` for the shared-cluster gateway. |
 
-Variables exported in your shell win over `.env`. A command that is missing a required setting stops at once and says which. The API key can go in `.env` as `MAAS_API_KEY`, or you can paste it when asked (next step).
+Variables exported in your shell win over `.env`. A command that is missing a required setting stops at once and says which. The key is the only secret: keep `.env` out of git (it already is).
 
 ## 3. Run the demo
 
 ```bash
-./demo.sh all --clipboard    # build both images, store the key from your clipboard (macOS), run the demo
+./demo.sh all    # build both images, store the key from .env, run the demo
 ```
 
-With `MAAS_API_KEY` in `.env` you can drop `--clipboard`. `--clipboard` needs macOS; with neither, you are prompted for the key. The steps also run one at a time: `build`, `key`, `run`. Success ends with `ALL TESTS PASSED`. The Job runs two tests and exits 0 only if every check passes:
+The steps also run one at a time: `build`, `key`, `run`. Success ends with `ALL TESTS PASSED`. The Job runs two tests and exits 0 only if every check passes:
 
 - **Policy test** (no model): a sandbox under `pi/policy.yaml` allows a read-only GitHub request and blocks a POST, any other host, and writes outside `/tmp` and `/workspace`.
 - **Agent test** (pi + your model): pi is told to attempt the same allowed and forbidden requests, and the sandbox audit log proves what was blocked.
 
-Rerun with `./demo.sh run`. MaaS tokens expire after a few hours; a `401` in the agent test means run `./demo.sh key` again. For the hands-on version (interactive pi, change the policy live): `./demo.sh interactive`, then follow [the guide](docs/GUIDE.md#try-it-by-hand).
+Rerun with `./demo.sh run`. MaaS tokens expire after a few hours; a `401` in the agent test means put a fresh token in `.env` and run `./demo.sh key` again. For the hands-on version (interactive pi, change the policy live): `./demo.sh interactive`, then follow [the guide](docs/GUIDE.md#try-it-by-hand).
 
 | I want to... | Do this |
 | --- | --- |
 | Change what the agent may do | Edit `pi/policy.yaml`, `./demo.sh build`, rerun |
-| Use a new API key | `./demo.sh key` |
+| Use a new API key | Update `MAAS_API_KEY` in `.env`, then `./demo.sh key` |
 | Use a different model | Change `PI_MODEL` (and `PI_BASE_URL` for another server) in `.env`, then rerun. If you changed the server, delete the old `maas` provider profile in the gateway first; an existing profile keeps its old host. |
 
 ## Clean up
 
 ```bash
-./demo.sh clean              # the Job, toolbox pod, sandbox and key Secret
+./demo.sh clean              # the Job, toolbox pod, sandbox and key Secret (run `./demo.sh key` again before the next run)
 ```
 
 Remove OpenShell itself:

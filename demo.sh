@@ -3,11 +3,10 @@
 # Everything after the gateway is installed. Settings come from .env (copy .env.example) or your shell.
 #
 #   ./demo.sh build                build the pi and runner images inside the cluster
-#   ./demo.sh key [--clipboard]    store the model API key (Secret maas-token): from MAAS_API_KEY if set,
-#                                  else the clipboard (macOS) or a prompt
+#   ./demo.sh key                  store the model API key (Secret maas-token): MAAS_API_KEY, else a prompt
 #   ./demo.sh run                  run the demo Job and show its log
 #   ./demo.sh interactive          start the toolbox pod and open interactive pi (see docs/GUIDE.md)
-#   ./demo.sh all [--clipboard]    build, key, run
+#   ./demo.sh all                  build, key, run
 #   ./demo.sh clean                delete the Job, toolbox pod, sandbox "demo" and the key Secret
 #   ./demo.sh shared-install       install ONLY a gateway (chart 0.0.x) into $NAMESPACE, for a cluster that
 #                                  already has the Agent Sandbox operator. Never touches cluster-wide parts.
@@ -72,8 +71,6 @@ cmd_key() {
   local key="" old
   if [[ -n "${MAAS_API_KEY:-}" ]]; then
     key="$MAAS_API_KEY"                      # from .env or your shell
-  elif [[ "${1:-}" == "--clipboard" ]]; then
-    key="$(pbpaste)"
   elif [[ -t 0 ]]; then
     # Terminals in line mode cut input at ~1024 characters on macOS, and a MaaS token is longer.
     old="$(stty -g)"; trap 'stty "$old"' EXIT
@@ -198,15 +195,15 @@ cmd_shared_cleanup() {
 }
 
 cmd="${1:-}"; [[ $# -eq 0 ]] || shift
-case "$cmd" in build|key|run|interactive|all|clean|shared-install|shared-cleanup) ;; *) sed -n '3,14p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;; esac
+case "$cmd" in build|key|run|interactive|all|clean|shared-install|shared-cleanup) ;; *) sed -n '3,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;; esac
 command -v oc >/dev/null 2>&1 || die "'oc' not found in PATH"
 oc whoami >/dev/null 2>&1 || die "not logged in. Run 'oc login' first."
 case "$cmd" in
   build)           cmd_build ;;
-  key)             cmd_key "$@" ;;
+  key)             cmd_key ;;
   run)             cmd_run ;;
   interactive)     cmd_interactive ;;
-  all)             cmd_build; cmd_key "$@"; cmd_run ;;
+  all)             cmd_build; cmd_key; cmd_run ;;
   clean)           cmd_clean ;;
   shared-install)  cmd_shared_install ;;
   shared-cleanup)  cmd_shared_cleanup "$@" ;;

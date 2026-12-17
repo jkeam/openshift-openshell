@@ -72,5 +72,5 @@ log "Done! OpenShell is installed in namespace '${NAMESPACE}'."
 cat <<EOF
 
 Next steps (see README.md): copy .env.example to .env, fill it in, then
-  ./demo.sh all --clipboard   # build the images, store your model API key, run the demo
+  ./demo.sh all   # build the images, store your model API key (MAAS_API_KEY in .env), run the demo
 EOF

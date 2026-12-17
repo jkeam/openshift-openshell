@@ -65,7 +65,7 @@ The Secret stays in your namespace (`./demo.sh clean` removes it). Per the OpenS
 
 ## Try it by hand
 
-Open interactive pi in a sandbox, give it a prompt that works, change the network policy on the running sandbox, give the same prompt, and watch it fail. You need `./demo.sh build` and `./demo.sh key` done (or just `./demo.sh all` once).
+Open interactive pi in a sandbox, give it a prompt that works, change the network policy on the running sandbox, give the same prompt, and watch it fail. You need your `.env` filled in (README, step 2), and `./demo.sh build` and `./demo.sh key` done (or just `./demo.sh all` once).
 
 **Terminal 1.** Start the toolbox pod (a pod with the `openshell` command that you `oc exec` into) and open pi:
 
@@ -123,7 +123,7 @@ Clean up with `./demo.sh clean`.
 
 | You see | Cause and fix |
 | --- | --- |
-| `ERROR: the model rejected the API key (401)` in the agent test | Token expired or wrong. `./demo.sh key`. |
+| `ERROR: the model rejected the API key (401)` in the agent test | Token expired or wrong. Put a fresh one in `.env` (`MAAS_API_KEY`), then `./demo.sh key`. |
 | `missing required setting(s)` | Fill in `.env` (copy `.env.example`). |
 | `protobuf` or `invalid wire type` errors, or `runner CLI is X but the gateway is Y` | CLI and gateway versions differ. Set `GATEWAY_VERSION` to the gateway's version and `./demo.sh build`. |
 | `transport error` from `openshell` on your laptop | The `openshell` command needs a tunnel to the gateway from outside the cluster. Use `./demo.sh` instead; everything runs in the cluster. |
