@@ -83,7 +83,16 @@ The second command is needed because `policy set` replaces the whole policy, whi
 
 It deletes the old `demo` sandbox and recreates both it and the toolbox, with the original policy.
 
-**C. Tear everything down:**
+**C. Remove the sandbox and toolbox, keep the key:**
+
+```shell
+oc -n $NAMESPACE exec toolbox -- openshell sandbox delete demo
+oc -n $NAMESPACE delete pod toolbox
+```
+
+The key Secret stays, so the next `./demo.sh interactive` works right away.
+
+**D. Tear everything down:**
 
 ```shell
 ./demo.sh clean       # deletes the sandbox, toolbox pod, Job and key Secret
