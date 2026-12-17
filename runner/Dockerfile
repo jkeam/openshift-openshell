@@ -5,7 +5,7 @@ FROM registry.access.redhat.com/ubi9/ubi-minimal
 ARG OPENSHELL_VERSION
 ARG OPENSHELL_REPO
 
-RUN microdnf install -y tar gzip openssh-clients && microdnf clean all
+RUN microdnf install -y tar gzip && microdnf clean all
 
 # Static (musl) CLI build, verified against the release's published checksums.
 RUN set -eux; \
@@ -19,7 +19,7 @@ RUN set -eux; \
     rm -f "$asset" sums; \
     openshell --version
 
-COPY run.sh policy.yaml pi-run.sh provider-maas.yaml /opt/pi/
+COPY run.sh policy.yaml provider-maas.yaml /opt/pi/
 RUN chmod 755 /opt/pi/*.sh
 
 ENV HOME=/tmp/home

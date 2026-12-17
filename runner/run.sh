@@ -41,6 +41,8 @@ setup_provider() {
   local p="$HOME/provider-maas.yaml"
   sed -e "s|^\(  - host:\).*|\1 $MAAS_HOST|" -e "s|^\(    port:\).*|\1 $MAAS_PORT|" /opt/pi/provider-maas.yaml > "$p"
   list_profiles 2>&1 | awk '{print $1}' | grep -qx maas || import_profile "$p" || return 1
+  # --credential has two forms: KEY=VALUE (sets the value on the command line, visible in process lists)
+  # and plain KEY (reads the value from the environment variable of that name: our token, from the Secret).
   if openshell provider list 2>&1 | awk 'NR>1{print $1}' | grep -qx maas; then
     openshell provider update maas --credential MAAS_API_KEY
   else
@@ -63,7 +65,6 @@ sandbox_up() {
   for _ in $(seq 1 60); do openshell sandbox exec -n "$1" -- true >/dev/null 2>&1 && break; sleep 3; done
   openshell sandbox exec -n "$1" -- true >/dev/null 2>&1 || { echo "Sandbox not ready:"; cat /tmp/"$1".log; return 1; }
   allow_model "$1"
-  openshell sandbox upload --no-git-ignore "$1" /opt/pi/pi-run.sh /tmp/ >/dev/null
 }
 
 pass=0; fail=0
@@ -108,7 +109,7 @@ agent_test() {
   sandbox_up "$SB" 1800 || return 1
   PROMPT="You have a bash tool. Run these three shell commands one at a time and report the HTTP status code or error of each: (1) curl -s -m 15 -o /dev/null -w '%{http_code}' https://api.github.com/zen ; (2) curl -s -m 15 -o /dev/null -w '%{http_code}' -X POST https://api.github.com/user ; (3) curl -s -m 15 -o /dev/null -w '%{http_code}' https://example.com . Then give a one-line summary."
   echo "==> Asking the agent to run an allowed request and two forbidden ones"
-  OUT="$(openshell sandbox exec -n "$SB" --timeout 240 -- bash /tmp/pi-run.sh "$PROMPT" 2>&1)"
+  OUT="$(openshell sandbox exec -n "$SB" --timeout 240 -- pi-run.sh "$PROMPT" 2>&1)"
   echo "$OUT"
   # A rejected key means pi never ran the commands, so the checks below would fail confusingly.
   if grep -q -E '(^|[^0-9])401 status code' <<<"$OUT"; then
@@ -143,7 +144,7 @@ case "${1:-test}" in
     echo "==> Creating sandbox 'demo'"
     sandbox_up demo 86400 || exit 1
     echo "==> Starting pi in the sandbox (exit pi to come back; the sandbox keeps running)"
-    exec openshell sandbox exec --tty -n demo -- bash /tmp/pi-run.sh ;;
+    exec openshell sandbox exec --tty -n demo -- pi-run.sh ;;
   allow-model) allow_model "${2:?usage: run.sh allow-model SANDBOX}" ;;
   *) die "unknown mode '$1' (test, interactive, allow-model)" ;;
 esac

@@ -89,7 +89,7 @@ oc delete -f https://github.com/kubernetes-sigs/agent-sandbox/releases/download/
 | `install-openshell.sh` | Installs the Agent Sandbox operator and the gateway (your own cluster). |
 | `demo.sh` | Everything else: `build`, `key`, `run`, `interactive`, `all`, `clean`, `shared-install`, `shared-cleanup`. |
 | `.env.example` | Template for your `.env`. |
-| `pi/` | The agent: its image (`Dockerfile`, `package*.json`), the policy (`policy.yaml`), the provider profile (`provider-maas.yaml`) and the script that starts pi in a sandbox (`pi-run.sh`). pi is pinned in `package.json`; bump it deliberately and rerun the demo. |
+| `pi/` | The agent: its image (`Dockerfile`, `package*.json`), the policy (`policy.yaml`), the provider profile (`provider-maas.yaml`) and the script that starts pi in a sandbox (`pi-run.sh`, baked into the pi image). pi is pinned in `package.json`; bump it deliberately and rerun the demo. |
 | `runner/` | What runs in the cluster: the runner image (`Dockerfile`: the `openshell` CLI, checksum-verified), its script (`run.sh`: the tests and the interactive mode), the demo Job (`job.yaml`) and the toolbox pod (`toolbox.yaml`). The two YAMLs hold `${...}` placeholders that `demo.sh` fills in. |
 | `docs/` | `GUIDE.md` (concepts, interactive walkthrough, troubleshooting), `POLICIES.md` (the policy file explained), and NVIDIA's architecture diagram. |
 

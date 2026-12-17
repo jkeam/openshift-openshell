@@ -100,7 +100,7 @@ The earlier request shows `ALLOWED ... [policy:allow_github_reads]`, the later o
 ```bash
 oc -n $NAMESPACE exec toolbox -- openshell policy set demo --policy /opt/pi/policy.yaml --wait
 oc -n $NAMESPACE exec toolbox -- /opt/pi/run.sh allow-model demo
-oc -n $NAMESPACE exec -it toolbox -- openshell sandbox exec --tty demo -- bash /tmp/pi-run.sh
+oc -n $NAMESPACE exec -it toolbox -- openshell sandbox exec --tty demo -- pi-run.sh
 ```
 
 Clean up with `./demo.sh clean`.
@@ -155,6 +155,5 @@ Lessons learned:
 - **Sandbox names are limited to 19 characters** (`name exceeds maximum length`).
 - **The stock sandbox image has only `sh`.** Use an image with the tools the agent needs. Pi writes to `$HOME/.pi` and the sandbox home is read-only, so `pi-run.sh` points `HOME` at `/tmp`.
 - **Filesystem policy changes need a new sandbox.** Add every directory the agent must read (such as `/opt`) to `read_only`.
-- **`sandbox upload` uses SSH**, so the runner image includes an `ssh` client.
 - **MaaS tokens are long JWTs that expire after a few hours.** A macOS terminal prompt cuts input at ~1,000 characters, so `./demo.sh key` switches the terminal to character mode and prints the length it got (a MaaS token is ~1,300+).
 - **`oc start-build --build-arg` is ignored for binary builds**, so `demo.sh build` rewrites the Dockerfile's ARG lines in a copy.

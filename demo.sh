@@ -61,7 +61,7 @@ cmd_build() {
   build_image pi-agent pi
   log "Building the runner image in $NAMESPACE (CLI $ver from $repo)"
   ctx="$(mktemp -d)"
-  cp runner/run.sh pi/policy.yaml pi/pi-run.sh pi/provider-maas.yaml "$ctx/"
+  cp runner/run.sh pi/policy.yaml pi/provider-maas.yaml "$ctx/"
   sed -e "s|^ARG OPENSHELL_VERSION\$|ARG OPENSHELL_VERSION=$ver|" -e "s|^ARG OPENSHELL_REPO\$|ARG OPENSHELL_REPO=$repo|" \
     runner/Dockerfile > "$ctx/Dockerfile"
   build_image openshell-runner "$ctx"; rm -rf "$ctx"

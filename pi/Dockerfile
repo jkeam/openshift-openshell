@@ -17,6 +17,10 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts \
     && ln -s /opt/pi-agent/node_modules/.bin/pi /usr/local/bin/pi
 
+# The script that starts pi in a sandbox (writes pi's config from PI_BASE_URL/PI_MODEL, then runs pi).
+COPY pi-run.sh /usr/local/bin/pi-run.sh
+RUN chmod 755 /usr/local/bin/pi-run.sh
+
 RUN mkdir -p /workspace && chown node:node /workspace
 USER node
 WORKDIR /workspace
