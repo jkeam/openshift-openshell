@@ -91,6 +91,8 @@ C. Tear everything down:
 ./demo.sh key         # needed again before the next run
 ```
 
+## Misc
+
 Getting back into pi after you quit it (the sandbox keeps running):
 
 ```shell
