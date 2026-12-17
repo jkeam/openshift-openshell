@@ -100,7 +100,7 @@ The earlier request shows `ALLOWED ... [policy:allow_github_reads]`, the later o
 ```bash
 oc -n $NAMESPACE exec toolbox -- openshell policy set demo --policy /opt/pi/policy.yaml --wait
 oc -n $NAMESPACE exec toolbox -- /opt/pi/run.sh allow-model demo
-oc -n $NAMESPACE exec -it toolbox -- openshell sandbox exec --tty demo -- pi-run.sh
+oc -n $NAMESPACE exec -it toolbox -- openshell sandbox exec --tty -n demo -- pi-run.sh
 ```
 
 Clean up with `./demo.sh clean`.
