@@ -5,7 +5,7 @@
 #   ./demo.sh build                build the pi and runner images inside the cluster
 #   ./demo.sh key                  store the model API key (Secret maas-token): MAAS_API_KEY, else a prompt
 #   ./demo.sh run                  run the demo Job and show its log
-#   ./demo.sh interactive          start the toolbox pod and open interactive pi (see docs/GUIDE.md)
+#   ./demo.sh interactive          start the toolbox pod and open interactive pi (see DEMO_README.md)
 #   ./demo.sh all                  build, key, run
 #   ./demo.sh clean                delete the Job, toolbox pod, sandbox "demo" and the key Secret
 #   ./demo.sh shared-install       install ONLY a gateway (chart 0.0.x) into $NAMESPACE, for a cluster that
@@ -113,7 +113,7 @@ cmd_interactive() {
   oc_ns delete pod toolbox --ignore-not-found >/dev/null
   render runner/toolbox.yaml | oc apply -f - >/dev/null
   oc_ns wait --for=condition=ready pod/toolbox --timeout=180s >/dev/null
-  echo "Opening pi. Exit pi to come back. For the policy change, use a second terminal: see docs/GUIDE.md."
+  echo "Opening pi. Exit pi to come back. For the policy change, use a second terminal: see DEMO_README.md."
   exec oc -n "$NAMESPACE" exec -it toolbox -- /opt/pi/run.sh interactive
 }
 

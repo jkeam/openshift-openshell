@@ -92,7 +92,7 @@ openshell policy update NAME --remove-rule allow_github_reads --wait   # drop on
 openshell policy set NAME --policy pi/policy.yaml --wait            # or replace the whole policy
 ```
 
-`openshell policy list NAME` shows each version and which one is loaded. The hands-on version is in [GUIDE.md](GUIDE.md#try-it-by-hand).
+`openshell policy list NAME` shows each version and which one is loaded. The hands-on version is in [DEMO_README.md](../DEMO_README.md).
 
 ## Checking a policy
 

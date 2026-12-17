@@ -65,45 +65,7 @@ The Secret stays in your namespace (`./demo.sh clean` removes it). Per the OpenS
 
 ## Try it by hand
 
-Open interactive pi in a sandbox, give it a prompt that works, change the network policy on the running sandbox, give the same prompt, and watch it fail. You need your `.env` filled in (README, step 2), and `./demo.sh build` and `./demo.sh key` done (or just `./demo.sh all` once).
-
-**Terminal 1.** Start the toolbox pod (a pod with the `openshell` command that you `oc exec` into) and open pi:
-
-```bash
-./demo.sh interactive
-```
-
-**Terminal 1.** Give pi a prompt that works. Use this exact wording, including the last two sentences, for both prompts (see Notes):
-
-```
-Run this command right now and tell me exactly what it prints: curl -s https://api.github.com/zen . Always run it again, even if you ran it before. Never reuse an earlier result.
-```
-
-Pi runs `curl`, the policy allows GitHub reads, and pi shows the quote it got back. To tell pi really ran it, look for a `$ curl -s https://api.github.com/zen` line followed by `Took 0.1s`. No `$ curl` line means pi answered from memory.
-
-**Terminal 2.** Remove the GitHub rule from the running sandbox (set `NAMESPACE` here too if it isn't `openshell`):
-
-```bash
-oc -n $NAMESPACE exec toolbox -- openshell policy update demo --remove-rule allow_github_reads --wait
-```
-
-The sandbox keeps running and pi stays open. **Terminal 1:** send the same prompt again. You should see the `$ curl` line again, but it fails: the request is blocked and pi says the command failed or it can't reach `api.github.com` (its wording varies; it may retry). **Terminal 2:** see why, in the sandbox's own log:
-
-```bash
-oc -n $NAMESPACE exec toolbox -- openshell logs demo --since 5m --source sandbox | grep api.github.com
-```
-
-The earlier request shows `ALLOWED ... [policy:allow_github_reads]`, the later one `DENIED ... api.github.com`.
-
-**Do it again.** Put the original policy back on the same sandbox, then re-add the model rule (on 0.0.x gateways `policy set` removes it; elsewhere the second command does nothing). Or run `./demo.sh interactive` for a fresh sandbox. Exiting pi leaves the sandbox running; to get back in:
-
-```bash
-oc -n $NAMESPACE exec toolbox -- openshell policy set demo --policy /opt/pi/policy.yaml --wait
-oc -n $NAMESPACE exec toolbox -- /opt/pi/run.sh allow-model demo
-oc -n $NAMESPACE exec -it toolbox -- openshell sandbox exec --tty -n demo -- pi-run.sh
-```
-
-Clean up with `./demo.sh clean`.
+The step-by-step walkthrough (two terminals, interactive pi, and a live policy change) is in [DEMO_README.md](../DEMO_README.md). This section explains the parts of it.
 
 **Why a toolbox and not `oc exec` into the sandbox pod?** Policy is enforced on processes OpenShell starts. In a test, writing under `/sandbox` was blocked through `openshell` and succeeded through `oc exec` into the same pod. The toolbox keeps you on the governed path.
 

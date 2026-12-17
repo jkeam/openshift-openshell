@@ -66,7 +66,7 @@ The steps also run one at a time: `build`, `key`, `run`. Success ends with `ALL 
 - **Policy test** (no model): a sandbox under `pi/policy.yaml` allows a read-only GitHub request and blocks a POST, any other host, and writes outside `/tmp` and `/workspace`.
 - **Agent test** (pi + your model): pi is told to attempt the same allowed and forbidden requests, and the sandbox audit log proves what was blocked.
 
-Rerun with `./demo.sh run`. MaaS tokens expire after a few hours; a `401` in the agent test means put a fresh token in `.env` and run `./demo.sh key` again. For the hands-on version (interactive pi, change the policy live): `./demo.sh interactive`, then follow [the guide](docs/GUIDE.md#try-it-by-hand).
+Rerun with `./demo.sh run`. MaaS tokens expire after a few hours; a `401` in the agent test means put a fresh token in `.env` and run `./demo.sh key` again. For the hands-on version (interactive pi, change the policy live): `./demo.sh interactive`, then follow [DEMO_README.md](DEMO_README.md).
 
 | I want to... | Do this |
 | --- | --- |
@@ -102,7 +102,8 @@ oc delete -f https://github.com/kubernetes-sigs/agent-sandbox/releases/download/
 | `.env.example` | Template for your `.env`. |
 | `pi/` | The agent: its image (`Dockerfile`, `package*.json`), the policy (`policy.yaml`), the provider profile (`provider-maas.yaml`) and the script that starts pi in a sandbox (`pi-run.sh`, baked into the pi image). pi is pinned in `package.json`; bump it deliberately and rerun the demo. |
 | `runner/` | What runs in the cluster: the runner image (`Dockerfile`: the `openshell` CLI, checksum-verified), its script (`run.sh`: the tests and the interactive mode), the demo Job (`job.yaml`) and the toolbox pod (`toolbox.yaml`). The two YAMLs hold `${...}` placeholders that `demo.sh` fills in. |
-| `docs/` | `GUIDE.md` (concepts, interactive walkthrough, troubleshooting), `POLICIES.md` (the policy file explained), and NVIDIA's architecture diagram. |
+| `DEMO_README.md` | Step-by-step instructions for the automated and interactive demos, including how to reset. |
+| `docs/` | `GUIDE.md` (concepts, why the interactive demo works, troubleshooting), `POLICIES.md` (the policy file explained), and NVIDIA's architecture diagram. |
 
 ## References
 
