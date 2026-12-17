@@ -1,13 +1,10 @@
-# Runs the OpenShell policy demos entirely inside the cluster.
-#   oc apply -f runner/job.yaml && oc -n openshell logs -f job/openshell-demo
-# Re-run: oc -n openshell delete job openshell-demo; oc apply -f runner/job.yaml
-#
-# Needs the 'maas' provider in the gateway first: run runner/set-api-key.sh.
+# The demo Job: runs the policy test and the agent test inside the cluster.
+# Rendered by `./demo.sh run`, which fills in ${NAMESPACE} and the model settings (sed).
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: openshell-demo
-  namespace: openshell
+  namespace: ${NAMESPACE}
 spec:
   backoffLimit: 0
   ttlSecondsAfterFinished: 86400
@@ -16,18 +13,20 @@ spec:
       restartPolicy: Never
       containers:
         - name: runner
-          image: image-registry.openshift-image-registry.svc:5000/openshell/openshell-runner:latest
+          image: image-registry.openshift-image-registry.svc:5000/${NAMESPACE}/openshell-runner:latest
+          args: ["test"]
           env:
             - name: PI_IMAGE
-              value: image-registry.openshift-image-registry.svc:5000/openshell/pi-agent:latest
+              value: image-registry.openshift-image-registry.svc:5000/${NAMESPACE}/pi-agent:latest
             - name: OPENSHELL_GATEWAY_ENDPOINT
-              value: http://openshell.openshell.svc.cluster.local:8080
-            # Model settings handed to the pi sandbox (pi/pi-run.sh builds models.json from these).
-            # The host in PI_BASE_URL must match the host in pi/provider-maas.yaml.
+              value: http://openshell.${NAMESPACE}.svc.cluster.local:8080
             - name: PI_BASE_URL
-              value: http://maas.apps.ocp.rt2lg.sandbox2556.opentlc.com/llm/qwen3-4b-instruct/v1
+              value: "${PI_BASE_URL}"
             - name: PI_MODEL
-              value: qwen3-4b-instruct
+              value: "${PI_MODEL}"
+            - name: MAAS_API_KEY
+              valueFrom:
+                secretKeyRef: { name: maas-token, key: token }
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

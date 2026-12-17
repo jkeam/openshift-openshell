@@ -1,6 +1,6 @@
 # Policies
 
-How a policy file works, using `pi/policy.yaml` as the example. For the idea behind policies, see [CONCEPTS.md](CONCEPTS.md).
+How a policy file works, using `pi/policy.yaml` as the example. For the idea behind policies, see [GUIDE.md](GUIDE.md).
 
 A policy file has `version` plus up to five sections (see [Everything a policy can control](#everything-a-policy-can-control)). The demo policy uses `version` and three of the sections, and together they decide which of the demo's tests pass.
 
@@ -85,14 +85,14 @@ Instead of `access:`, you can list explicit `rules` and `deny_rules`. Deny rules
 | Network rules | Yes. Tested: `policy update --remove-rule` and `policy set` both took effect on a running sandbox at once |
 | Filesystem and Landlock rules | No, create a new sandbox |
 
-The Jobs create a fresh sandbox every run, so editing the file and rebuilding the runner image (`runner/build-image.sh`) is enough. To change network rules on a sandbox that's already running:
+The Jobs create a fresh sandbox every run, so editing the file and rebuilding the runner image (`./demo.sh build`) is enough. To change network rules on a sandbox that's already running:
 
 ```bash
 openshell policy update NAME --remove-rule allow_github_reads --wait   # drop one rule
 openshell policy set NAME --policy pi/policy.yaml --wait            # or replace the whole policy
 ```
 
-`openshell policy list NAME` shows each version and which one is loaded. The hands-on version is in [`../interactive/`](../interactive/README.md).
+`openshell policy list NAME` shows each version and which one is loaded. The hands-on version is in [GUIDE.md](GUIDE.md#try-it-by-hand).
 
 ## Checking a policy
 
@@ -137,7 +137,7 @@ Every sandbox runs under a policy, even if you don't give it one. When several a
 ### Base and effective policy
 
 - The policy chosen above is the **base** policy.
-- **Attached providers add network rules** to it on 0.1.x gateways. For us that's the `_provider_maas` rule. 0.0.x gateways don't (see [CLI.md](CLI.md)), so there the model host is added with `policy update`, as the rule `model`.
+- **Attached providers add network rules** to it on 0.1.x gateways. For us that's the `_provider_maas` rule. 0.0.x gateways don't (see [GUIDE.md](GUIDE.md#key-rules)), so there `runner/run.sh` adds the model host with `policy update`, as the rule `model`.
 - The **effective** policy is the base plus those provider rules. It's what the sandbox actually enforces.
 
 When you edit a policy, start from the base so you don't copy provider-owned rules into your file. To see them:

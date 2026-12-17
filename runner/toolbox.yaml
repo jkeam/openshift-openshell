@@ -1,0 +1,29 @@
+# A pod that just waits, with the `openshell` command in it, so you can `oc exec` into it.
+# Same image and settings as the demo Job. Rendered by `./demo.sh interactive` (fills in ${...} with sed).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: toolbox
+  namespace: ${NAMESPACE}
+spec:
+  restartPolicy: Never
+  containers:
+    - name: toolbox
+      image: image-registry.openshift-image-registry.svc:5000/${NAMESPACE}/openshell-runner:latest
+      command: ["sleep", "infinity"]
+      env:
+        - name: PI_IMAGE
+          value: image-registry.openshift-image-registry.svc:5000/${NAMESPACE}/pi-agent:latest
+        - name: OPENSHELL_GATEWAY_ENDPOINT
+          value: http://openshell.${NAMESPACE}.svc.cluster.local:8080
+        - name: PI_BASE_URL
+          value: "${PI_BASE_URL}"
+        - name: PI_MODEL
+          value: "${PI_MODEL}"
+        - name: MAAS_API_KEY
+          valueFrom:
+            secretKeyRef: { name: maas-token, key: token }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]

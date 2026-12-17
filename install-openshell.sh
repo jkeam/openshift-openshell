@@ -71,9 +71,6 @@ oc -n "$NAMESPACE" rollout status statefulset/openshell --timeout=300s
 log "Done! OpenShell is installed in namespace '${NAMESPACE}'."
 cat <<EOF
 
-Next steps (see README.md):
-  pi/build-image.sh                   # the agent image
-  runner/build-image.sh               # the image that runs the demos
-  runner/set-api-key.sh --clipboard   # store your model API key
-  oc apply -f runner/job.yaml && oc -n ${NAMESPACE} logs -f job/openshell-demo
+Next steps (see README.md): copy .env.example to .env, fill it in, then
+  ./demo.sh all --clipboard   # build the images, store your model API key, run the demo
 EOF

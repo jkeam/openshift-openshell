@@ -1,5 +1,5 @@
 # Credentials and tokens (model API keys, MaaS JWTs, SA tokens). These go into the
-# gateway via `openshell provider create` / runner/set-api-key.sh, never into the repo.
+# gateway via `openshell provider create` / ./demo.sh key, never into the repo.
 *.token
 *.jwt
 *token.txt

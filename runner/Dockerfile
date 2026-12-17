@@ -1,8 +1,9 @@
 # Runner image: the openshell CLI plus the pi demo scripts, so the demos can run inside the cluster.
 FROM registry.access.redhat.com/ubi9/ubi-minimal
 
-ARG OPENSHELL_VERSION=0.1.12
-ARG OPENSHELL_REPO=ai-openshell/openshell
+# demo.sh build fills in the defaults of these two (oc binary builds ignore --build-arg).
+ARG OPENSHELL_VERSION
+ARG OPENSHELL_REPO
 
 RUN microdnf install -y tar gzip openssh-clients && microdnf clean all
 
@@ -18,7 +19,7 @@ RUN set -eux; \
     rm -f "$asset" sums; \
     openshell --version
 
-COPY run.sh provider-setup.sh start-sandbox.sh allow-model.sh policy.yaml test-policy.sh test-agent.sh pi-run.sh provider-maas.yaml /opt/pi/
+COPY run.sh policy.yaml pi-run.sh provider-maas.yaml /opt/pi/
 RUN chmod 755 /opt/pi/*.sh
 
 ENV HOME=/tmp/home

@@ -11,7 +11,7 @@ RUN apt-get update \
 # pi and everything it depends on are pinned by package.json and package-lock.json. pi releases
 # about weekly, so upgrade deliberately: edit the version in package.json, run
 # `npm install --package-lock-only --ignore-scripts` in this directory, rebuild with
-# pi/build-image.sh, and rerun the demo Job.
+# `./demo.sh build`, and rerun the demo Job.
 WORKDIR /opt/pi-agent
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts \
